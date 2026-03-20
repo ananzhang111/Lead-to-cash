@@ -32,6 +32,10 @@ interface Opportunity {
     salesOwner: string;
     dealType: string;
     deliveryModel: string;
+<<<<<<< HEAD
+=======
+    businessType?: string | null;
+>>>>>>> d4dc0b6 (111112)
     estimatedEffort: number;
     richDescription: string;
     projectBudget: number;
@@ -146,6 +150,10 @@ export default function OpportunityDetailPage() {
         salesOwner: "",
         dealType: "",
         deliveryModel: "",
+<<<<<<< HEAD
+=======
+        businessType: "",
+>>>>>>> d4dc0b6 (111112)
         estimatedEffort: 0,
         richDescription: "",
         projectBudget: 0,
@@ -269,6 +277,10 @@ export default function OpportunityDetailPage() {
                 salesOwner: data.salesOwner || "",
                 dealType: data.dealType || "",
                 deliveryModel: data.deliveryModel || "",
+<<<<<<< HEAD
+=======
+                businessType: data.businessType || "",
+>>>>>>> d4dc0b6 (111112)
                 estimatedEffort: data.estimatedEffort || 0,
                 richDescription: data.richDescription || "",
                 projectBudget: data.projectBudget || 0,
@@ -303,6 +315,10 @@ export default function OpportunityDetailPage() {
                 salesOwner: form.salesOwner || undefined,
                 dealType: form.dealType || undefined,
                 deliveryModel: form.deliveryModel || undefined,
+<<<<<<< HEAD
+=======
+                businessType: form.businessType || undefined,
+>>>>>>> d4dc0b6 (111112)
                 estimatedEffort: Number(form.estimatedEffort) || undefined,
                 richDescription: form.richDescription || undefined,
                 projectBudget: Number(form.projectBudget) || undefined,
@@ -835,6 +851,26 @@ export default function OpportunityDetailPage() {
                                         })()}</div>
                                     )}
                                 </div>
+<<<<<<< HEAD
+=======
+                                <div>
+                                    <Label>{t("form.businessType")}</Label>
+                                    {isEditing ? (
+                                        <Select value={form.businessType || ''} onValueChange={(v) => setForm({ ...form, businessType: v })}>
+                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectBusinessType")} /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="PROJECT_DEVELOPMENT">{t("options.businessType.PROJECT_DEVELOPMENT")}</SelectItem>
+                                                <SelectItem value="OUTSOURCING">{t("options.businessType.OUTSOURCING")}</SelectItem>
+                                                <SelectItem value="PRODUCT_SALES">{t("options.businessType.PRODUCT_SALES")}</SelectItem>
+                                                <SelectItem value="CONSULTING">{t("options.businessType.CONSULTING")}</SelectItem>
+                                                <SelectItem value="OTHER">{t("options.businessType.OTHER")}</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    ) : (
+                                        <div className="p-2 bg-slate-50 rounded border">{opportunity.businessType ? t(`options.businessType.${opportunity.businessType}`) || opportunity.businessType : '-'}</div>
+                                    )}
+                                </div>
+>>>>>>> d4dc0b6 (111112)
                             </CardContent>
                         </Card>
                     </TabsContent>

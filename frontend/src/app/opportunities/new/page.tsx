@@ -20,6 +20,7 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { CustomerDialog } from "@/app/customers/components/CustomerDialog";
 import { VendorDialog } from "@/app/settings/vendors/components/VendorDialog";
 
+<<<<<<< HEAD
 const STORAGE_KEY = "opportunity_form_draft";
 const BUSINESS_TYPE_OPTIONS = [
     { value: "PROJECT_DEVELOPMENT", labelKey: "options.businessType.PROJECT_DEVELOPMENT" },
@@ -35,14 +36,19 @@ const SOURCE_OPTIONS = [
     { value: "partner", label: "鍚堜綔浼欎即" },
 ];
 
+=======
+>>>>>>> d4dc0b6 (111112)
 export default function NewOpportunityPage() {
     const { t } = useI18n();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isSubmitting, setIsSubmitting] = useState(false);
+<<<<<<< HEAD
     const [activeTab, setActiveTab] = useState("customer");
     const [selectedSource, setSelectedSource] = useState("");
     const [selectedBusinessType, setSelectedBusinessType] = useState("");
+=======
+>>>>>>> d4dc0b6 (111112)
     const [richDescription, setRichDescription] = useState("");
     const [pendingFiles, setPendingFiles] = useState<File[]>([]);
     const [isDragging, setIsDragging] = useState(false);
@@ -99,7 +105,11 @@ export default function NewOpportunityPage() {
                 form.setValue('contactEmail', customer.contactEmail || '');
             }
         }
+<<<<<<< HEAD
     }, [searchParams, customers, form]);
+=======
+    }, [searchParams, customers]);
+>>>>>>> d4dc0b6 (111112)
 
     // Handle new customer creation success
     const handleCustomerSuccess = (newCustomer: any) => {
@@ -156,7 +166,10 @@ export default function NewOpportunityPage() {
             companyName: "",
             industry: "",
             companySize: "",
+<<<<<<< HEAD
             city: "",
+=======
+>>>>>>> d4dc0b6 (111112)
             contactName: "",
             contactTitle: "",
             contactPhone: "",
@@ -171,6 +184,7 @@ export default function NewOpportunityPage() {
             decisionMakers: "",
             salesOwner: "",
             dealType: "",
+<<<<<<< HEAD
             businessType: "",
             deliveryModel: "",
             estimatedEffort: 0,
@@ -184,6 +198,16 @@ export default function NewOpportunityPage() {
         },
     });
     // Auto-save logic
+=======
+            deliveryModel: "",
+            estimatedEffort: 0,
+            richDescription: "",
+        },
+    });
+
+    // Auto-save logic
+    const STORAGE_KEY = 'opportunity_form_draft';
+>>>>>>> d4dc0b6 (111112)
     const [hasDraft, setHasDraft] = useState(false);
 
     // Load draft on mount
@@ -192,7 +216,15 @@ export default function NewOpportunityPage() {
         if (draft) {
             setHasDraft(true);
             try {
+<<<<<<< HEAD
                 JSON.parse(draft);
+=======
+                const parsed = JSON.parse(draft);
+                // Confirm with user or just show a "Restore" button? 
+                // For simplicity, let's just show a notification or button. 
+                // But user asked for auto-save, implying seamless restore or recovery.
+                // Let's adding a manual restore button if draft exists is safer.
+>>>>>>> d4dc0b6 (111112)
             } catch (e) {
                 console.error("Failed to parse draft", e);
             }
@@ -205,8 +237,11 @@ export default function NewOpportunityPage() {
             try {
                 const parsed = JSON.parse(draft);
                 form.reset(parsed);
+<<<<<<< HEAD
                 setSelectedSource(parsed.source || "");
                 setSelectedBusinessType(parsed.businessType || "");
+=======
+>>>>>>> d4dc0b6 (111112)
                 if (parsed.richDescription) {
                     setRichDescription(parsed.richDescription);
                 }
@@ -237,7 +272,16 @@ export default function NewOpportunityPage() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
         });
         return () => subscription.unsubscribe();
+<<<<<<< HEAD
     }, [form, richDescription, selectedVendorIds]);
+=======
+    }, [form.watch, richDescription, selectedVendorIds]);
+
+    // Clear draft on successful submit
+    const clearDraftOnSubmit = () => {
+        localStorage.removeItem(STORAGE_KEY);
+    };
+>>>>>>> d4dc0b6 (111112)
 
     const onSubmit = async (data: LeadFormValues) => {
         setIsSubmitting(true);
@@ -307,7 +351,11 @@ export default function NewOpportunityPage() {
                 otherCost: data.otherCost,
                 grossProfit: data.grossProfit,
                 profitMargin: data.profitMargin,
+<<<<<<< HEAD
                 businessType: data.businessType || null,
+=======
+                businessType: data.businessType,
+>>>>>>> d4dc0b6 (111112)
                 vendorIds: selectedVendorIds.length > 0 ? selectedVendorIds : undefined,
             });
 
@@ -373,7 +421,11 @@ export default function NewOpportunityPage() {
                 )}
 
                 <form onSubmit={form.handleSubmit(onSubmit)}>
+<<<<<<< HEAD
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+=======
+                    <Tabs defaultValue="customer" className="w-full">
+>>>>>>> d4dc0b6 (111112)
                         <TabsList className="grid w-full grid-cols-5 mb-6 h-auto gap-1 p-1">
                             <TabsTrigger value="customer" className="h-auto min-h-[64px] px-2 py-2">
                                 <div className="flex w-full items-center justify-center gap-2 text-center">
@@ -433,7 +485,11 @@ export default function NewOpportunityPage() {
                         </TabsList>
 
                         {/* Customer Information Tab */}
+<<<<<<< HEAD
                         <TabsContent value="customer" forceMount>
+=======
+                        <TabsContent value="customer">
+>>>>>>> d4dc0b6 (111112)
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{t("form.sections.customer")}</CardTitle>
@@ -544,11 +600,15 @@ export default function NewOpportunityPage() {
                                             </div>
                                             <div>
                                                 <Label>{t("form.industry")}</Label>
+<<<<<<< HEAD
                                                 <Controller
                                                     control={form.control}
                                                     name="industry"
                                                     render={({ field }) => (
                                                         <Select value={field.value || undefined} onValueChange={field.onChange}>
+=======
+                                                <Select onValueChange={(v) => form.setValue("industry", v)}>
+>>>>>>> d4dc0b6 (111112)
                                                     <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectIndustry")} /></SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="银行">银行</SelectItem>
@@ -565,6 +625,7 @@ export default function NewOpportunityPage() {
                                                         <SelectItem value="交通运输">交通运输</SelectItem>
                                                         <SelectItem value="其他">其他</SelectItem>
                                                     </SelectContent>
+<<<<<<< HEAD
                                                         </Select>
                                                     )}
                                                 />
@@ -576,15 +637,26 @@ export default function NewOpportunityPage() {
                                                     name="companySize"
                                                     render={({ field }) => (
                                                         <Select value={field.value || undefined} onValueChange={field.onChange}>
+=======
+                                                </Select>
+                                            </div>
+                                            <div>
+                                                <Label>{t("form.companySize")}</Label>
+                                                <Select onValueChange={(v) => form.setValue("companySize", v)}>
+>>>>>>> d4dc0b6 (111112)
                                                     <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectSize")} /></SelectTrigger>
                                                     <SelectContent>
                                                         <SelectItem value="中型">中型</SelectItem>
                                                         <SelectItem value="大型">大型</SelectItem>
                                                         <SelectItem value="超大型">超大型</SelectItem>
                                                     </SelectContent>
+<<<<<<< HEAD
                                                         </Select>
                                                     )}
                                                 />
+=======
+                                                </Select>
+>>>>>>> d4dc0b6 (111112)
                                             </div>
                                             <div>
                                                 <Label>{t("form.city")}</Label>
@@ -663,7 +735,11 @@ export default function NewOpportunityPage() {
                         </TabsContent>
 
                         {/* Opportunity Details Tab */}
+<<<<<<< HEAD
                         <TabsContent value="opportunity" forceMount>
+=======
+                        <TabsContent value="opportunity">
+>>>>>>> d4dc0b6 (111112)
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{t("form.sections.opportunity")}</CardTitle>
@@ -688,6 +764,7 @@ export default function NewOpportunityPage() {
                                     <div>
                                         <Label className="mb-2">{t("form.source")}</Label>
                                         <Select
+<<<<<<< HEAD
                                             value={selectedSource}
                                             onValueChange={(value) => {
                                                 setSelectedSource(value);
@@ -700,11 +777,24 @@ export default function NewOpportunityPage() {
                                                         </SelectValue>
                                                     </SelectTrigger>
                                                     <SelectContent>
+=======
+                                            value={form.watch("source")}
+                                            onValueChange={(v) => form.setValue("source", v)}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t("form.placeholder.selectSource")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+>>>>>>> d4dc0b6 (111112)
                                                 <SelectItem value="referral">客户推荐</SelectItem>
                                                 <SelectItem value="vendor_referral">厂商推荐</SelectItem>
                                                 <SelectItem value="bidding_website">招投标网站</SelectItem>
                                                 <SelectItem value="partner">合作伙伴</SelectItem>
+<<<<<<< HEAD
                                                     </SelectContent>
+=======
+                                            </SelectContent>
+>>>>>>> d4dc0b6 (111112)
                                         </Select>
                                     </div>
                                     <div>
@@ -714,6 +804,7 @@ export default function NewOpportunityPage() {
                                     <div>
                                         <Label>{t("form.businessType")}</Label>
                                         <Select
+<<<<<<< HEAD
                                             value={selectedBusinessType}
                                             onValueChange={(value) => {
                                                 setSelectedBusinessType(value);
@@ -728,12 +819,25 @@ export default function NewOpportunityPage() {
                                                         </SelectValue>
                                                     </SelectTrigger>
                                                     <SelectContent>
+=======
+                                            value={form.watch("businessType")}
+                                            onValueChange={(v) => form.setValue("businessType", v)}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t("form.placeholder.selectBusinessType")} />
+                                            </SelectTrigger>
+                                            <SelectContent>
+>>>>>>> d4dc0b6 (111112)
                                                 <SelectItem value="PROJECT_DEVELOPMENT">{t("options.businessType.PROJECT_DEVELOPMENT")}</SelectItem>
                                                 <SelectItem value="OUTSOURCING">{t("options.businessType.OUTSOURCING")}</SelectItem>
                                                 <SelectItem value="PRODUCT_SALES">{t("options.businessType.PRODUCT_SALES")}</SelectItem>
                                                 <SelectItem value="CONSULTING">{t("options.businessType.CONSULTING")}</SelectItem>
                                                 <SelectItem value="OTHER">{t("options.businessType.OTHER")}</SelectItem>
+<<<<<<< HEAD
                                                     </SelectContent>
+=======
+                                            </SelectContent>
+>>>>>>> d4dc0b6 (111112)
                                         </Select>
                                     </div>
                                 </CardContent>
@@ -741,7 +845,11 @@ export default function NewOpportunityPage() {
                         </TabsContent>
 
                         {/* Enterprise Details Tab */}
+<<<<<<< HEAD
                         <TabsContent value="enterprise" forceMount>
+=======
+                        <TabsContent value="enterprise">
+>>>>>>> d4dc0b6 (111112)
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{t("form.sections.enterprise")}</CardTitle>
@@ -750,12 +858,22 @@ export default function NewOpportunityPage() {
                                 <CardContent className="grid grid-cols-2 gap-4">
                                     <div>
                                         <Label>{t("form.salesStage")}</Label>
+<<<<<<< HEAD
                                         <Controller
                                             control={form.control}
                                             name="salesStage"
                                             render={({ field }) => (
                                                 <Select value={field.value || undefined} onValueChange={field.onChange}>
                                             <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectStage")} /></SelectTrigger>
+=======
+                                        <Select
+                                            value={form.watch("salesStage")}
+                                            onValueChange={(v) => form.setValue("salesStage", v)}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t("form.placeholder.selectStage")} />
+                                            </SelectTrigger>
+>>>>>>> d4dc0b6 (111112)
                                             <SelectContent>
                                                 <SelectItem value="initial_contact">{t("options.salesStage.initial_contact")}</SelectItem>
                                                 <SelectItem value="requirement">{t("options.salesStage.requirement")}</SelectItem>
@@ -763,6 +881,7 @@ export default function NewOpportunityPage() {
                                                 <SelectItem value="negotiation">{t("options.salesStage.negotiation")}</SelectItem>
                                                 <SelectItem value="contract">{t("options.salesStage.contract")}</SelectItem>
                                             </SelectContent>
+<<<<<<< HEAD
                                                 </Select>
                                             )}
                                         />
@@ -775,14 +894,31 @@ export default function NewOpportunityPage() {
                                             render={({ field }) => (
                                                 <Select value={field.value || undefined} onValueChange={field.onChange}>
                                             <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectType")} /></SelectTrigger>
+=======
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <Label>{t("form.dealType")}</Label>
+                                        <Select
+                                            value={form.watch("dealType")}
+                                            onValueChange={(v) => form.setValue("dealType", v)}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t("form.placeholder.selectType")} />
+                                            </SelectTrigger>
+>>>>>>> d4dc0b6 (111112)
                                             <SelectContent>
                                                 <SelectItem value="new">{t("options.dealType.new")}</SelectItem>
                                                 <SelectItem value="renewal">{t("options.dealType.renewal")}</SelectItem>
                                                 <SelectItem value="upsell">{t("options.dealType.upsell")}</SelectItem>
                                             </SelectContent>
+<<<<<<< HEAD
                                                 </Select>
                                             )}
                                         />
+=======
+                                        </Select>
+>>>>>>> d4dc0b6 (111112)
                                     </div>
                                     <div>
                                         <Label>{t("form.salesOwner")}</Label>
@@ -822,20 +958,34 @@ export default function NewOpportunityPage() {
                                     </div>
                                     <div>
                                         <Label>{t("form.deliveryModel")}</Label>
+<<<<<<< HEAD
                                         <Controller
                                             control={form.control}
                                             name="deliveryModel"
                                             render={({ field }) => (
                                                 <Select value={field.value || undefined} onValueChange={field.onChange}>
                                             <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectModel")} /></SelectTrigger>
+=======
+                                        <Select
+                                            value={form.watch("deliveryModel")}
+                                            onValueChange={(v) => form.setValue("deliveryModel", v)}
+                                        >
+                                            <SelectTrigger>
+                                                <SelectValue placeholder={t("form.placeholder.selectModel")} />
+                                            </SelectTrigger>
+>>>>>>> d4dc0b6 (111112)
                                             <SelectContent>
                                                 <SelectItem value="onsite">{t("options.deliveryModel.onsite")}</SelectItem>
                                                 <SelectItem value="remote">{t("options.deliveryModel.remote")}</SelectItem>
                                                 <SelectItem value="hybrid">{t("options.deliveryModel.hybrid")}</SelectItem>
                                             </SelectContent>
+<<<<<<< HEAD
                                                 </Select>
                                             )}
                                         />
+=======
+                                        </Select>
+>>>>>>> d4dc0b6 (111112)
                                     </div>
                                     <div>
                                         <Label>{t("form.estimatedEffort")}</Label>
@@ -854,7 +1004,11 @@ export default function NewOpportunityPage() {
                         </TabsContent>
 
                         {/* Financial Tab */}
+<<<<<<< HEAD
                         <TabsContent value="financial" forceMount>
+=======
+                        <TabsContent value="financial">
+>>>>>>> d4dc0b6 (111112)
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{t("form.sections.financial")}</CardTitle>
@@ -970,7 +1124,11 @@ export default function NewOpportunityPage() {
                         </TabsContent>
 
                         {/* Description Tab with Rich Text Editor */}
+<<<<<<< HEAD
                         <TabsContent value="description" forceMount>
+=======
+                        <TabsContent value="description">
+>>>>>>> d4dc0b6 (111112)
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{t("form.sections.description")}</CardTitle>

@@ -192,6 +192,11 @@ export default function ContractDetailPage() {
                 paymentTermsDetails: editData.paymentTermsDetails,
                 startDate: editData.startDate,
                 endDate: editData.endDate,
+<<<<<<< HEAD
+=======
+                // Drafter (Creator) - username for display
+                drafterUsername: editData.drafterUsername,
+>>>>>>> d4dc0b6 (111112)
                 // Payment & Financial
                 paymentAccount: editData.paymentAccount,
                 bankName: editData.bankName,
@@ -466,7 +471,17 @@ export default function ContractDetailPage() {
                                             </div>
                                             <div>
                                                 <Label className="text-sm text-slate-500">创建人</Label>
+<<<<<<< HEAD
                                                 <div className="text-sm">{contract.drafter?.username || '-'}</div>
+=======
+                                                <Input 
+                                                    value={editData.drafter?.username || ''} 
+                                                    onChange={e => setEditData({ 
+                                                        ...editData, 
+                                                        drafterUsername: e.target.value 
+                                                    })} 
+                                                />
+>>>>>>> d4dc0b6 (111112)
                                             </div>
                                         </div>
 

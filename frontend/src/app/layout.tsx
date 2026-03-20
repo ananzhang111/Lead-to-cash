@@ -28,9 +28,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
+<<<<<<< HEAD
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+=======
+    <html lang="zh-CN" translate="no">
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        translate="no"
+>>>>>>> d4dc0b6 (111112)
       >
         <AuthProvider>
           <I18nProvider>

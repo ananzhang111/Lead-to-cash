@@ -105,4 +105,11 @@ export class CreateContractDto {
     @IsOptional()
     @IsString()
     drafterId?: string;
+<<<<<<< HEAD
+=======
+
+    @IsOptional()
+    @IsString()
+    drafterUsername?: string; // Creator username (editable)
+>>>>>>> d4dc0b6 (111112)
 }
