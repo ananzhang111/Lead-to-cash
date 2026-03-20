@@ -1,0 +1,32 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { CustomersModule } from './customers/customers.module';
+import { OpportunitiesModule } from './opportunities/opportunities.module';
+import { ContractsModule } from './contracts/contracts.module';
+import { MilestonesModule } from './milestones/milestones.module';
+import { ProcurementsModule } from './procurements/procurements.module';
+
+import { PrismaModule } from './prisma/prisma.module';
+
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+import { AuditModule } from './audit/audit.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { ProjectsModule } from './projects/projects.module';
+import { FinanceModule } from './finance/finance.module';
+import { VendorsModule } from './vendors/vendors.module';
+import { PaymentAccountsModule } from './payment-accounts/payment-accounts.module';
+import { AiModule } from './ai/ai.module';
+import { LeadSourcesModule } from './lead-sources/lead-sources.module';
+
+import { ConfigModule } from '@nestjs/config';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule, CustomersModule, OpportunitiesModule, ContractsModule, MilestonesModule, ProcurementsModule, AuthModule, UsersModule, AuditModule, DashboardModule, ProjectsModule, FinanceModule, VendorsModule, PaymentAccountsModule, AiModule, LeadSourcesModule],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule { }
