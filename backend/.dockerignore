@@ -1,0 +1,9 @@
+dist
+node_modules
+uploads
+*.log
+backend.dev.log
+backend.dev.err.log
+backend.dev.capture.log
+backend.log
+backend.prod.log
