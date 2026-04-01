@@ -36,6 +36,11 @@ export default function NewProcurementContractPage() {
         scope: '',
     });
 
+    const getLabel = (key: string, fallback: string) => {
+        const value = t(key);
+        return !value || value === key ? fallback : value;
+    };
+
     useEffect(() => {
         fetchVendors();
         fetchSalesContracts();
@@ -102,11 +107,11 @@ export default function NewProcurementContractPage() {
             };
 
             await api.post('/contracts/procurement', payload);
-            toast.success('Procurement Contract created successfully!');
+            toast.success('采购合同创建成功');
             router.push('/contracts');
         } catch (error: any) {
             console.error('Failed to create procurement contract', error);
-            toast.error(error.message || 'Failed to create contract');
+            toast.error(error.message || '创建合同失败');
         } finally {
             setLoading(false);
         }
@@ -120,18 +125,18 @@ export default function NewProcurementContractPage() {
                         <ArrowLeft className="h-5 w-5" />
                     </Button>
                 </Link>
-                <h1 className="text-3xl font-bold text-slate-800">{t("contract.newProcurement") || "新建采购合同"}</h1>
+                <h1 className="text-3xl font-bold text-slate-800">{getLabel("contract.newProcurement", "新建采购合同")}</h1>
             </div>
 
             <form onSubmit={handleSubmit}>
                 <Card>
                     <CardHeader>
-                        <CardTitle>{t("contract.contractInfo") || "合同信息"}</CardTitle>
+                        <CardTitle>{getLabel("contract.contractInfo", "合同信息")}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         {/* Contract Number */}
                         <div className="grid gap-2">
-                            <Label htmlFor="contractNumber">{t("contract.number") || "合同编号"} *</Label>
+                            <Label htmlFor="contractNumber">{getLabel("contract.number", "合同编号")} *</Label>
                             <Input
                                 id="contractNumber"
                                 value={formData.contractNumber}
@@ -142,10 +147,10 @@ export default function NewProcurementContractPage() {
 
                         {/* Vendor Selection */}
                         <div className="grid gap-2">
-                            <Label htmlFor="vendorId">{t("vendor.vendor") || "供应商"} *</Label>
+                            <Label htmlFor="vendorId">{getLabel("vendor.vendor", "供应商")} *</Label>
                             <Select value={formData.vendorId} onValueChange={(value) => handleChange('vendorId', value)} required>
                                 <SelectTrigger>
-                                    <SelectValue placeholder={t("vendor.selectVendor") || "选择供应商"} />
+                                    <SelectValue placeholder={getLabel("vendor.selectVendor", "选择供应商")} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {vendors.map(vendor => (
@@ -159,17 +164,17 @@ export default function NewProcurementContractPage() {
 
                         {/* Procurement Category */}
                         <div className="grid gap-2">
-                            <Label htmlFor="procurementCategory">{t("contract.category") || "类别"} *</Label>
+                            <Label htmlFor="procurementCategory">{getLabel("contract.category", "采购类别")} *</Label>
                             <Select value={formData.procurementCategory} onValueChange={(value) => handleChange('procurementCategory', value)}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="SUBCONTRACTING">Subcontracting (项目分包)</SelectItem>
-                                    <SelectItem value="SOFTWARE_LICENSE">Software License (软件许可)</SelectItem>
-                                    <SelectItem value="OFFICE_RENT">Office Rent (办公室租赁)</SelectItem>
-                                    <SelectItem value="CONSULTING">Consulting (咨询服务)</SelectItem>
-                                    <SelectItem value="OTHER">Other (其他)</SelectItem>
+                                    <SelectItem value="SUBCONTRACTING">项目分包</SelectItem>
+                                    <SelectItem value="SOFTWARE_LICENSE">软件许可</SelectItem>
+                                    <SelectItem value="OFFICE_RENT">办公室租赁</SelectItem>
+                                    <SelectItem value="CONSULTING">咨询服务</SelectItem>
+                                    <SelectItem value="OTHER">其他</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -177,12 +182,12 @@ export default function NewProcurementContractPage() {
                         {/* Related Sales Contract (Optional) */}
                         <div className="grid gap-2">
                             <Label htmlFor="relatedSalesContractId">
-                                {t("contract.relatedSalesContract") || "关联销售合同"} ({t("common.optional") || "可选"})
-                                <span className="text-sm text-slate-500 ml-2">{t("contract.forSubcontracting") || "用于分包"}</span>
+                                {getLabel("contract.relatedSalesContract", "关联销售合同")} ({getLabel("common.optional", "可选")})
+                                <span className="text-sm text-slate-500 ml-2">{getLabel("contract.forSubcontracting", "用于分包")}</span>
                             </Label>
                             <Select value={formData.relatedSalesContractId || ''} onValueChange={(value) => handleChange('relatedSalesContractId', value)}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder={t("common.none") || "无"} />
+                                    <SelectValue placeholder={getLabel("common.none", "无")} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {salesContracts.map(contract => (
@@ -197,7 +202,7 @@ export default function NewProcurementContractPage() {
                         {/* End Customer Selection (NEW) */}
                         <div className="grid gap-2">
                             <Label htmlFor="endCustomerId">
-                                {t("contract.endCustomer") || "最终客户"}
+                                {getLabel("contract.endCustomer", "最终客户")}
                                 {formData.relatedSalesContractId && (
                                     <span className="text-xs text-blue-600 ml-2">(已从关联合同继承)</span>
                                 )}
@@ -208,10 +213,10 @@ export default function NewProcurementContractPage() {
                                 disabled={!!formData.relatedSalesContractId}
                             >
                                 <SelectTrigger>
-                                    <SelectValue placeholder={t("contract.selectEndCustomer") || "选择最终客户（可选）"} />
+                                    <SelectValue placeholder={getLabel("contract.selectEndCustomer", "选择最终客户（可选）")} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="none">{t("common.none") || "无"}</SelectItem>
+                                    <SelectItem value="none">{getLabel("common.none", "无")}</SelectItem>
                                     {customers.map(customer => (
                                         <SelectItem key={customer.id} value={customer.id}>
                                             {customer.companyName}
@@ -228,7 +233,7 @@ export default function NewProcurementContractPage() {
 
                         {/* Contract Value */}
                         <div className="grid gap-2">
-                            <Label htmlFor="totalContractValue">{t("contract.totalValue") || "合同总额"} (CNY) *</Label>
+                            <Label htmlFor="totalContractValue">{getLabel("contract.totalValue", "总价值")} (CNY) *</Label>
                             <Input
                                 id="totalContractValue"
                                 type="number"
@@ -242,7 +247,7 @@ export default function NewProcurementContractPage() {
                         {/* Dates */}
                         <div className="grid grid-cols-2 gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="startDate">{t("contract.startDate") || "开始日期"}</Label>
+                                <Label htmlFor="startDate">{getLabel("contract.startDate", "开始日期")}</Label>
                                 <Input
                                     id="startDate"
                                     type="date"
@@ -251,7 +256,7 @@ export default function NewProcurementContractPage() {
                                 />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="endDate">{t("contract.endDate") || "结束日期"}</Label>
+                                <Label htmlFor="endDate">{getLabel("contract.endDate", "结束日期")}</Label>
                                 <Input
                                     id="endDate"
                                     type="date"
@@ -263,7 +268,7 @@ export default function NewProcurementContractPage() {
 
                         {/* Payment Terms */}
                         <div className="grid gap-2">
-                            <Label htmlFor="paymentTerms">{t("contract.paymentTerms") || "付款条款"}</Label>
+                            <Label htmlFor="paymentTerms">{getLabel("contract.paymentTerms", "付款条款")}</Label>
                             <Textarea
                                 id="paymentTerms"
                                 value={formData.paymentTerms}
@@ -274,7 +279,7 @@ export default function NewProcurementContractPage() {
 
                         {/* Description */}
                         <div className="grid gap-2">
-                            <Label htmlFor="description">{t("common.description") || "描述"}</Label>
+                            <Label htmlFor="description">{getLabel("common.description", "描述")}</Label>
                             <Textarea
                                 id="description"
                                 value={formData.description}
@@ -285,7 +290,7 @@ export default function NewProcurementContractPage() {
 
                         {/* Scope */}
                         <div className="grid gap-2">
-                            <Label htmlFor="scope">{t("contract.scope") || "工作范围"}</Label>
+                            <Label htmlFor="scope">{getLabel("contract.scope", "工作范围")}</Label>
                             <Textarea
                                 id="scope"
                                 value={formData.scope}
@@ -300,19 +305,19 @@ export default function NewProcurementContractPage() {
                 <div className="mt-6 flex justify-end gap-4">
                     <Link href="/contracts">
                         <Button type="button" variant="outline">
-                            {t("common.cancel") || "取消"}
+                            {getLabel("common.cancel", "取消")}
                         </Button>
                     </Link>
                     <Button type="submit" disabled={loading}>
                         {loading ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                {t("common.creating") || "创建中..."}
+                                {getLabel("common.creating", "创建中...")}
                             </>
                         ) : (
                             <>
                                 <Save className="mr-2 h-4 w-4" />
-                                {t("contract.createProcurement") || "创建采购合同"}
+                                {getLabel("contract.createProcurement", "创建采购合同")}
                             </>
                         )}
                     </Button>

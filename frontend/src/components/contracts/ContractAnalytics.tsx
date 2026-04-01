@@ -17,6 +17,16 @@ interface ContractAnalyticsProps {
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ff7f50'];
 
+const STATUS_LABEL_MAP: Record<string, string> = {
+    Draft: '草稿',
+    CustomerReview: '客户审核',
+    InternalReview: '内部审核',
+    CustomerSeal: '客户盖章',
+    InternalSeal: '内部盖章',
+    Signed: '已签署',
+    Terminated: '已终止',
+};
+
 export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: ContractAnalyticsProps) {
     const { t } = useI18n();
 
@@ -34,7 +44,7 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
         // Top Drafter / Sales Owner
         const userMap = new Map<string, number>();
         signedContracts.forEach(c => {
-            const user = c.drafter?.username || 'Unknown';
+            const user = c.drafter?.username || '未知';
             userMap.set(user, (userMap.get(user) || 0) + 1);
         });
         let topUser = "-";
@@ -66,7 +76,8 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
         const statusMap = new Map<string, number>();
         contracts.forEach(c => {
             const status = c.status || 'Draft';
-            statusMap.set(status, (statusMap.get(status) || 0) + 1);
+            const statusLabel = STATUS_LABEL_MAP[status] || status;
+            statusMap.set(statusLabel, (statusMap.get(statusLabel) || 0) + 1);
         });
         const statusData = Array.from(statusMap.entries()).map(([name, value]) => ({ name, value }));
 
@@ -74,15 +85,16 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
         const valueMap = new Map<string, number>();
         contracts.forEach(c => {
             const status = c.status || 'Draft';
+            const statusLabel = STATUS_LABEL_MAP[status] || status;
             const val = Number(c.wonPrice || c.totalContractValue) || 0;
-            valueMap.set(status, (valueMap.get(status) || 0) + val);
+            valueMap.set(statusLabel, (valueMap.get(statusLabel) || 0) + val);
         });
         const valueData = Array.from(valueMap.entries()).map(([name, value]) => ({ name, value }));
 
         // Top Drafters by Value
         const drafterMap = new Map<string, number>();
         contracts.forEach(c => {
-            const user = c.drafter?.username || 'Unknown';
+            const user = c.drafter?.username || '未知';
             const val = Number(c.wonPrice || c.totalContractValue) || 0;
             drafterMap.set(user, (drafterMap.get(user) || 0) + val);
         });
@@ -145,23 +157,23 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
 
                 <Card className="bg-white border-slate-200 col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-sm font-medium text-slate-500">已收账款 (Collected)</CardTitle>
+                        <CardTitle className="text-sm font-medium text-slate-500">已收账款</CardTitle>
                         <CheckCircle className="h-4 w-4 text-green-500" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-green-600">{formatCurrency(metrics.totalCollected)}</div>
-                        <p className="text-xs text-slate-500 mt-1">Total Collected Amount</p>
+                        <p className="text-xs text-slate-500 mt-1">累计已到账金额</p>
                     </CardContent>
                 </Card>
 
                 <Card className="bg-white border-slate-200 col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                        <CardTitle className="text-sm font-medium text-slate-500">待收账款 (Outstanding)</CardTitle>
+                        <CardTitle className="text-sm font-medium text-slate-500">待收账款</CardTitle>
                         <DollarSign className="h-4 w-4 text-orange-500" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-orange-600">{formatCurrency(metrics.totalOutstanding > 0 ? metrics.totalOutstanding : 0)}</div>
-                        <p className="text-xs text-slate-500 mt-1">Total Outstanding Amount</p>
+                        <p className="text-xs text-slate-500 mt-1">累计待回款金额</p>
                     </CardContent>
                 </Card>
             </div>

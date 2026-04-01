@@ -16,11 +16,14 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        BACKEND_URL: http://backend:3001
+        NEXT_PUBLIC_API_URL: http://${LAN_IP}:3003
     ports:
       - "3002:3002"
     environment:
       - BACKEND_URL=http://backend:3001
-      - NEXT_PUBLIC_API_URL=http://localhost:3003
+      - NEXT_PUBLIC_API_URL=http://${LAN_IP}:3003
     depends_on:
       - backend
     restart: always

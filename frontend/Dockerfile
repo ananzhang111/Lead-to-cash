@@ -3,6 +3,11 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+ARG BACKEND_URL
+ARG NEXT_PUBLIC_API_URL
+ENV BACKEND_URL=$BACKEND_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+
 COPY package*.json ./
 RUN npm install --legacy-peer-deps
 
@@ -13,6 +18,11 @@ RUN npm run build
 FROM node:20-alpine
 
 WORKDIR /app
+
+ARG BACKEND_URL
+ARG NEXT_PUBLIC_API_URL
+ENV BACKEND_URL=$BACKEND_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next ./.next

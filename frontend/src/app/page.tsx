@@ -8,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useState, useEffect } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, DollarSign, AlertCircle, Clock, FileText, Briefcase } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import Link from "next/link";
 // import { NewLeadDialog } from "@/components/NewLeadDialog";
 import { api } from "@/lib/api";
@@ -89,24 +88,24 @@ export default function Home() {
   const milestones = [
     {
       id: 1,
-      client: "Rocket Startup",
-      name: "Kickoff (50%)",
+      client: "火箭创业团队",
+      name: "项目启动（50%）",
       amount: 25000,
       status: "Ready_to_Invoice",
       date: "2024-03-01",
     },
     {
       id: 2,
-      client: "TechGiant Corp",
-      name: "Phase 1 Delivery",
+      client: "科技巨头公司",
+      name: "第一阶段交付",
       amount: 40000,
       status: "WIP",
       date: "2024-03-31",
     },
     {
       id: 3,
-      client: "TechGiant Corp",
-      name: "Initial Deposit",
+      client: "科技巨头公司",
+      name: "首付款",
       amount: 30000,
       status: "Paid",
       date: "2024-01-05",
@@ -124,8 +123,6 @@ export default function Home() {
             <p className="text-slate-500">{t("dashboard.subtitle")}</p>
           </div>
           <div className="flex items-center gap-4">
-            <LanguageToggle />
-
             <Link href="/opportunities/new">
               <Button>
                 <CheckCircle2 className="mr-2 h-4 w-4" />

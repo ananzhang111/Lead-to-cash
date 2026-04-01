@@ -133,7 +133,7 @@ export default function ProjectDeliveryPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">{t("dashboard.charts.projectStatus") || "项目状态分布"}</CardTitle>
+                        <CardTitle className="text-base font-semibold">项目状态分布</CardTitle>
                     </CardHeader>
                     <CardContent className="h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
@@ -167,7 +167,7 @@ export default function ProjectDeliveryPage() {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base font-semibold">{t("dashboard.charts.projectMargins") || "项目利润率排行"}</CardTitle>
+                        <CardTitle className="text-base font-semibold">项目利润率排行</CardTitle>
                     </CardHeader>
                     <CardContent className="h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
@@ -176,7 +176,7 @@ export default function ProjectDeliveryPage() {
                                     return projects
                                         .map(p => {
                                             const contractValue = Number(p.contract?.wonPrice || p.contract?.totalContractValue || 0);
-                                            const title = p.contract?.opportunity?.title || p.contract?.contractNumber || 'N/A';
+                                            const title = p.contract?.opportunity?.title || p.contract?.contractNumber || '未设置';
                                             if (contractValue === 0) return { name: title, margin: 0 };
 
                                             const transactionTotal = p.fundTransactions?.filter((tx: any) => tx.status !== 'ARCHIVED').reduce((tSum: number, tx: any) => tSum + Number(tx.totalAmount), 0) || 0;
@@ -236,10 +236,10 @@ export default function ProjectDeliveryPage() {
                             {projects.map((proj) => (
                                 <TableRow key={proj.id}>
                                     <TableCell>
-                                        <div className="font-medium">{proj.contract?.opportunity?.title || proj.contract?.contractNumber || 'N/A'}</div>
+                                        <div className="font-medium">{proj.contract?.opportunity?.title || proj.contract?.contractNumber || '未设置'}</div>
                                         <div className="text-xs text-slate-500">{proj.contract?.contractNumber}</div>
                                     </TableCell>
-                                    <TableCell>{proj.contract?.opportunity?.customer?.companyName || 'N/A'}</TableCell>
+                                    <TableCell>{proj.contract?.opportunity?.customer?.companyName || '未设置'}</TableCell>
                                     <TableCell>
                                         <Badge className={getStatusColor(proj.status)} variant="outline">
                                             {t(`project.status.${proj.status.toLowerCase()}`)}
@@ -258,12 +258,12 @@ export default function ProjectDeliveryPage() {
                                                     {r.user.displayName.charAt(0)}
                                                 </div>
                                             ))}
-                                            {proj.resources.length === 0 && <span className="text-xs text-slate-400">{t("project.placeholders.unassigned")}</span>}
+                                            {proj.resources.length === 0 && <span className="text-xs text-slate-400">{t("project.placeholders.unassigned") || '未分配'}</span>}
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Link href={`/delivery/${proj.id}`}>
-                                            <Button variant="ghost" size="sm">{t("project.actions.viewDetails")}</Button>
+                                            <Button variant="ghost" size="sm">{t("project.actions.viewDetails") || '查看详情'}</Button>
                                         </Link>
                                     </TableCell>
                                 </TableRow>
@@ -271,7 +271,7 @@ export default function ProjectDeliveryPage() {
                             {projects.length === 0 && (
                                 <TableRow>
                                     <TableCell colSpan={6} className="text-center py-8 text-slate-500">
-                                        {t("project.placeholders.noProjects")}
+                                        {t("project.placeholders.noProjects") || '无活跃项目'}
                                     </TableCell>
                                 </TableRow>
                             )}

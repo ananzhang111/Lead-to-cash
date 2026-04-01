@@ -23,7 +23,7 @@ import {
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
 
 export default function AnalyticsPage() {
-    const { t, language } = useI18n();
+    const { t } = useI18n();
     const [funnelData, setFunnelData] = useState<any[]>([]);
 
     useEffect(() => {
@@ -183,7 +183,7 @@ export default function AnalyticsPage() {
                                         y={-12}
                                         style={{ fontFamily: "system-ui", fill: "#5D5A6D", fontSize: "10px", fontWeight: "bold" }}
                                     >
-                                        {"🚩 " + (language === 'zh' ? (city as any).zh : (city as any).en)}
+                                        {"🚩 " + ((city as any).zh || (city as any).en)}
                                     </text>
                                 </Marker>
                             ))}

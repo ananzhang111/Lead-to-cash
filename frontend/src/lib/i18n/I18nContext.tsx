@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, ReactNode } from "react";
 import en from "./en.json";
 import zh from "./zh.json";
 
@@ -21,7 +21,8 @@ const translations: Record<Language, any> = {
 };
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-    const [language, setLanguage] = useState<Language>("zh"); // Default to Chinese as per user request
+    const language: Language = "zh";
+    const setLanguage = () => {};
 
     const t = (key: string, params?: Record<string, string | number>) => {
         const keys = key.split(".");

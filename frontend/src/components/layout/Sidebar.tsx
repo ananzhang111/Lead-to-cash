@@ -30,6 +30,29 @@ export default function Sidebar() {
     const { logout, user } = useAuth();
     const [dataManagementExpanded, setDataManagementExpanded] = useState(false);
 
+    const getRoleLabel = (role?: string) => {
+        switch (role) {
+            case 'ADMIN':
+                return '系统管理员';
+            case 'MANAGER':
+                return '经理/审批人';
+            case 'SALES':
+                return '销售';
+            case 'PRE_SALES':
+                return '售前';
+            case 'COMMERCIAL':
+                return '商务';
+            case 'TECHNICAL':
+                return '技术';
+            case 'DEVELOPER':
+                return '开发';
+            case 'USER':
+                return '普通用户';
+            default:
+                return role || '角色';
+        }
+    };
+
     const mainNavItems = [
         { name: t("nav.dashboard"), href: '/', icon: LayoutDashboard },
         { name: t("nav.opportunities"), href: '/opportunities', icon: Briefcase },
@@ -134,7 +157,7 @@ export default function Sidebar() {
             <div className="border-t border-slate-800 p-4">
                 <div className="mb-4 px-4">
                     <div className="text-sm font-medium text-white">{user?.username || 'User'}</div>
-                    <div className="text-xs capitalize text-slate-500">{user?.role?.toLowerCase() || 'Role'}</div>
+                    <div className="text-xs text-slate-500">{getRoleLabel(user?.role)}</div>
                 </div>
                 <Button
                     variant="ghost"

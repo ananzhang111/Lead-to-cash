@@ -18,6 +18,29 @@ export default function UsersPage() {
     const [selectedUser, setSelectedUser] = useState<any>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
 
+    const getRoleLabel = (role?: string) => {
+        switch (role) {
+            case "ADMIN":
+                return "系统管理员";
+            case "MANAGER":
+                return "经理/审批人";
+            case "SALES":
+                return "销售";
+            case "PRE_SALES":
+                return "售前";
+            case "COMMERCIAL":
+                return "商务";
+            case "TECHNICAL":
+                return "技术";
+            case "DEVELOPER":
+                return "开发";
+            case "USER":
+                return "普通用户";
+            default:
+                return role || "-";
+        }
+    };
+
     const fetchUsers = async () => {
         setIsLoading(true);
         try {
@@ -113,7 +136,7 @@ export default function UsersPage() {
                                     <TableCell className="font-mono text-sm">{user.username}</TableCell>
                                     <TableCell className="font-medium">{user.displayName}</TableCell>
                                     <TableCell>
-                                        <Badge variant="outline">{user.role}</Badge>
+                                        <Badge variant="outline">{getRoleLabel(user.role)}</Badge>
                                     </TableCell>
                                     <TableCell className="text-muted-foreground text-sm">
                                         {new Date(user.createdAt).toLocaleDateString()}

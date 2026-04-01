@@ -19,6 +19,25 @@ export default function VendorsPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [selectedVendor, setSelectedVendor] = useState<any>(null);
 
+    const getVendorTypeLabel = (type?: string) => {
+        switch (type) {
+            case "Middleware":
+                return "中间件";
+            case "Database":
+                return "数据库";
+            case "Cloud":
+                return "云服务";
+            case "Hardware":
+                return "硬件";
+            case "Security":
+                return "安全";
+            case "Service":
+                return "服务";
+            default:
+                return type || "未分类";
+        }
+    };
+
     const fetchVendors = async () => {
         setLoading(true);
         try {
@@ -154,7 +173,7 @@ export default function VendorsPage() {
                                                 <TableCell>{vendor.brand || "-"}</TableCell>
                                                 <TableCell>
                                                     <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-                                                        {vendor.type || "未分类"}
+                                                        {getVendorTypeLabel(vendor.type)}
                                                     </span>
                                                 </TableCell>
                                                 <TableCell>{vendor.industry || "-"}</TableCell>

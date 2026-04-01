@@ -412,6 +412,7 @@
             "projectContract": "项目/合同",
             "customer": "客户",
             "status": "状态",
+            "resources": "团队成员",
             "laborCost": "人力成本",
             "outsourceCost": "外包成本",
             "travelCost": "差旅成本",

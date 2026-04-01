@@ -73,6 +73,11 @@ export default function ContractsPage() {
         fetchContracts();
     }, []);
 
+    const getLabel = (key: string, fallback: string) => {
+        const value = t(key);
+        return !value || value === key ? fallback : value;
+    };
+
     const fetchContracts = async () => {
         try {
             const data = await api.get('/contracts');
@@ -261,7 +266,7 @@ export default function ContractsPage() {
                 <div className="relative flex-1 max-w-sm">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
                     <Input
-                        placeholder={t("opportunities.searchPlaceholder") || "Search contracts..."}
+                        placeholder={getLabel("opportunities.searchPlaceholder", "搜索商机...")}
                         className="pl-9"
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
@@ -275,7 +280,7 @@ export default function ContractsPage() {
 
             <Card className="shadow-sm border-slate-200">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle>{t("contract.tableTitle") || "合同列表"}</CardTitle>
+                    <CardTitle>{getLabel("contract.tableTitle", "合同列表")}</CardTitle>
                     <div className="flex gap-2 bg-slate-100 p-1 rounded-md">
                         <Button
                             variant={viewMode === 'tree' ? 'secondary' : 'ghost'}
@@ -284,7 +289,7 @@ export default function ContractsPage() {
                             onClick={() => setViewMode('tree')}
                         >
                             <FolderTree className="h-4 w-4 mr-1.5" />
-                            {t("contract.treeView") || "树形"}
+                            {getLabel("contract.treeView", "树形视图")}
                         </Button>
                         <Button
                             variant={viewMode === 'flat' ? 'secondary' : 'ghost'}
@@ -293,7 +298,7 @@ export default function ContractsPage() {
                             onClick={() => setViewMode('flat')}
                         >
                             <List className="h-4 w-4 mr-1.5" />
-                            {t("contract.flatView") || "列表"}
+                            {getLabel("contract.flatView", "列表视图")}
                         </Button>
                     </div>
                 </CardHeader>
@@ -331,7 +336,7 @@ export default function ContractsPage() {
                                         {t("table.status")} <ArrowUpDown className="ml-2 h-4 w-4" />
                                     </Button>
                                 </TableHead>
-                                <TableHead className="w-[100px] text-right">{t("common.actions") || "Actions"}</TableHead>
+                                <TableHead className="w-[100px] text-right">{getLabel("common.actions", "操作")}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
