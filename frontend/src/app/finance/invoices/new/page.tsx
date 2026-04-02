@@ -69,12 +69,29 @@ export default function NewInvoicePage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (!formData.contractId) {
+            alert('请先选择合同');
+            return;
+        }
+
+        if (!formData.amount || Number(formData.amount) <= 0) {
+            alert('请输入有效金额');
+            return;
+        }
+
         setLoading(true);
 
         try {
             const payload = {
-                ...formData,
+                contractId: formData.contractId,
                 amount: parseFloat(formData.amount),
+                invoiceDate: formData.invoiceDate,
+                dueDate: formData.dueDate,
+                type: formData.type,
+                description: formData.description || undefined,
+                remarks: formData.remarks || undefined,
+                milestoneId: formData.milestoneId || undefined,
             };
 
             if (milestoneId) {
@@ -86,7 +103,8 @@ export default function NewInvoicePage() {
             router.push('/finance/invoices');
         } catch (error: any) {
             console.error('Failed to create invoice:', error);
-            const msg = error.response?.data?.message || error.message || '创建发票失败，请检查输入';
+            const rawMsg = error.response?.data?.message || error.message || '创建发票失败，请检查输入';
+            const msg = rawMsg === 'Contract not found' ? '未找到合同，请先选择有效合同' : rawMsg;
             alert(`创建失败: ${msg}`);
         } finally {
             setLoading(false);

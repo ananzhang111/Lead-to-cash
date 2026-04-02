@@ -22,6 +22,8 @@ model Customer {
   createdAt    DateTime @default(now()) @map("created_at")
 
   opportunities Opportunity[]
+  endCustomerOpportunities Opportunity[] @relation("OpportunityEndCustomer")
+  signingContracts Contract[] @relation("ContractSigningCustomer")
   vendors       Vendor[]      @relation("CustomerVendors")
   procurementContracts Contract[] @relation("ProcurementEndCustomer")
 
@@ -33,6 +35,7 @@ model Opportunity {
   id                String   @id @default(uuid())
   opportunityNumber String?  @unique @map("opportunity_number") // 商机编号 OPP-YYYY-NNNN
   customerId        String   @map("customer_id")
+  endCustomerId     String?  @map("end_customer_id")
   title             String
   status            OpportunityStatus @default(New)
   estimatedValue    Decimal? @map("estimated_value")
@@ -64,6 +67,7 @@ model Opportunity {
   createdAt         DateTime @default(now()) @map("created_at")
 
   customer     Customer      @relation(fields: [customerId], references: [id])
+  endCustomer  Customer?     @relation("OpportunityEndCustomer", fields: [endCustomerId], references: [id])
   contracts    Contract[]
   followUps    FollowUp[]
   attachments  Attachment[]
@@ -104,6 +108,7 @@ model Contract {
   
   // For Sales Contracts
   opportunityId      String?  @map("opportunity_id")
+  signingCustomerId  String?  @map("signing_customer_id")
   
   // For Procurement Contracts (NEW)
   vendorId           String?  @map("vendor_id")
@@ -170,6 +175,7 @@ model Contract {
 
   // Relations
   opportunity Opportunity? @relation(fields: [opportunityId], references: [id])
+  signingCustomer Customer? @relation("ContractSigningCustomer", fields: [signingCustomerId], references: [id])
   vendor      Vendor?      @relation(fields: [vendorId], references: [id])
   relatedSalesContract Contract? @relation("ProcurementToSales", fields: [relatedSalesContractId], references: [id])
   linkedProcurementContracts Contract[] @relation("ProcurementToSales")

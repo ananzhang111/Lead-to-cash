@@ -9,14 +9,16 @@ export enum ProcurementCategory {
 }
 
 export class CreateProcurementContractDto {
+    @IsOptional()
     @IsString()
-    contractNumber: string;
+    contractNumber?: string;
 
     @IsString()
     vendorId: string;
 
+    @IsOptional()
     @IsEnum(ProcurementCategory)
-    procurementCategory: ProcurementCategory;
+    procurementCategory?: ProcurementCategory;
 
     @IsOptional()
     @IsString()

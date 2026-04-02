@@ -62,6 +62,7 @@ export class OpportunitiesService {
             },
             include: {
                 customer: true,
+                endCustomer: true,
                 vendors: true,
                 source: true,
             },
@@ -84,14 +85,17 @@ export class OpportunitiesService {
         }
 
         // Remove null values to avoid Prisma errors
+        const nullableFields = new Set(['sourceId', 'endCustomerId']);
         Object.keys(data).forEach(key => {
-            if (data[key] === null) {
+            if (data[key] === null && !nullableFields.has(key)) {
                 delete data[key];
             }
         });
 
         // Handle sourceId - if it's not a valid UUID, find or create the lead source
-        if (sourceId) {
+        if (sourceId === null) {
+            data.sourceId = null;
+        } else if (sourceId) {
             const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId);
             if (!isValidUuid) {
                 // It's an enum value, find or create the lead source
@@ -111,6 +115,10 @@ export class OpportunitiesService {
             }
         }
 
+        if (Object.prototype.hasOwnProperty.call(updateOpportunityDto, 'endCustomerId')) {
+            data.endCustomerId = updateOpportunityDto.endCustomerId || null;
+        }
+
         // Handle vendor relationship update
         const updateData: any = { ...data };
         if (vendorIds && Array.isArray(vendorIds)) {
@@ -124,6 +132,7 @@ export class OpportunitiesService {
             data: updateData,
             include: {
                 customer: true,
+                endCustomer: true,
                 vendors: true,
                 source: true,
             },
@@ -134,6 +143,7 @@ export class OpportunitiesService {
         return this.prisma.opportunity.findMany({
             include: {
                 customer: true,
+                endCustomer: true,
                 procurements: true,
                 source: true,
             },
@@ -146,6 +156,7 @@ export class OpportunitiesService {
             where: { id },
             include: {
                 customer: true,
+                endCustomer: true,
                 vendors: true,
                 contracts: true,
                 followUps: {

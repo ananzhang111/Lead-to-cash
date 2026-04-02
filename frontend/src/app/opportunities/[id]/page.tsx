@@ -53,6 +53,10 @@ interface Opportunity {
         contactPhone: string;
         contactEmail: string;
     };
+    endCustomer?: {
+        id: string;
+        companyName: string;
+    } | null;
     vendors?: Array<{
         id: string;
         name: string;
@@ -106,7 +110,6 @@ interface Procurement {
     wonPrice?: number;
     tenderFee?: number;
     agencyFee?: number;
-    bondAmount?: number;
     printingFee?: number;
     lineItems?: Array<{
         name: string;
@@ -179,6 +182,7 @@ export default function OpportunityDetailPage() {
     const [newProcType, setNewProcType] = useState("");
     const [users, setUsers] = useState<any[]>([]);
     const [allVendors, setAllVendors] = useState<any[]>([]);
+    const [customers, setCustomers] = useState<any[]>([]);
 
     const opportunityId = params.id as string;
     const baseDealTypeOptions = [
@@ -206,11 +210,25 @@ export default function OpportunityDetailPage() {
         baseDealTypeOptions.map((option) => [option.value, option.label]),
     );
 
+    const businessTypeLabelMap: Record<string, string> = {
+        PROJECT_DEVELOPMENT: t("options.businessType.PROJECT_DEVELOPMENT"),
+        OUTSOURCING: t("options.businessType.OUTSOURCING"),
+        PRODUCT_SALES: t("options.businessType.PRODUCT_SALES"),
+        CONSULTING: t("options.businessType.CONSULTING"),
+        OTHER: t("options.businessType.OTHER"),
+        new_project: "新项目",
+        existing_customer_expansion: "老客户扩容",
+        product_sales: "产品销售",
+        service_contract: "服务合同",
+        solution_integration: "解决方案集成",
+    };
+
     useEffect(() => {
         if (opportunityId) {
             fetchOpportunity();
             fetchProcurements();
             fetchUsers();
+            api.get("/customers").then(setCustomers).catch(console.error);
             api.get("/vendors").then(setAllVendors).catch(console.error);
         }
     }, [opportunityId]);
@@ -274,6 +292,17 @@ export default function OpportunityDetailPage() {
         } catch (error) {
             console.error("Failed to update customer:", error);
             // Revert could be implemented here if needed, but for now we rely on re-fetch or user retry
+        }
+    };
+
+    const handleEndCustomerUpdate = async (value: string) => {
+        if (!opportunity) return;
+        const endCustomerId = value === "none" ? null : value;
+        try {
+            const updated = await api.patch(`/opportunities/${opportunityId}`, { endCustomerId });
+            setOpportunity(updated);
+        } catch (error) {
+            console.error("Failed to update end customer:", error);
         }
     };
 
@@ -458,6 +487,10 @@ export default function OpportunityDetailPage() {
     };
 
     const handleUpdateProcurement = async (id: string, data: any) => {
+        setProcurements((prev) =>
+            prev.map((proc) => (proc.id === id ? { ...proc, ...data } : proc))
+        );
+
         try {
             await api.patch(`/procurements/${id}`, data);
             
@@ -484,6 +517,7 @@ export default function OpportunityDetailPage() {
             fetchProcurements();
         } catch (error) {
             console.error("Failed to update procurement", error);
+            fetchProcurements();
         }
     };
 
@@ -513,7 +547,7 @@ export default function OpportunityDetailPage() {
     if (isLoading) {
         return (
             <div className="min-h-screen bg-slate-50 p-8 flex items-center justify-center">
-                <div className="text-slate-500">Loading...</div>
+                <div className="text-slate-500">{t("common.loading")}</div>
             </div>
         );
     }
@@ -521,7 +555,7 @@ export default function OpportunityDetailPage() {
     if (!opportunity) {
         return (
             <div className="min-h-screen bg-slate-50 p-8 flex items-center justify-center">
-                <div className="text-slate-500">Opportunity not found</div>
+                <div className="text-slate-500">未找到商机</div>
             </div>
         );
     }
@@ -637,6 +671,25 @@ export default function OpportunityDetailPage() {
                                             className="max-w-md font-semibold text-lg bg-transparent border-transparent hover:border-slate-300 focus:bg-white transition-colors p-0 h-auto"
                                         />
                                     </div>
+                                    <div className="space-y-1 max-w-md">
+                                        <Label className="text-xs text-slate-500">最终客户</Label>
+                                        <Select
+                                            value={opportunity.endCustomer?.id || "none"}
+                                            onValueChange={handleEndCustomerUpdate}
+                                        >
+                                            <SelectTrigger className="bg-white h-8">
+                                                <SelectValue placeholder="选择最终客户" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">无</SelectItem>
+                                                {customers.map((customer) => (
+                                                    <SelectItem key={customer.id} value={customer.id}>
+                                                        {customer.companyName}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                     <div className="grid grid-cols-2 gap-x-6 gap-y-4">
                                         <div className="space-y-1">
                                             <Label className="text-xs text-slate-500">行业</Label>
@@ -653,7 +706,7 @@ export default function OpportunityDetailPage() {
                                                 onValueChange={(val) => handleCustomerUpdate("companySize", val)}
                                             >
                                                 <SelectTrigger className="bg-white h-8">
-                                                    <SelectValue placeholder="Select size" />
+                                                    <SelectValue placeholder={t("form.placeholder.selectSize")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     <SelectItem value="Small">{t("options.companySize.Small")}</SelectItem>
@@ -708,11 +761,11 @@ export default function OpportunityDetailPage() {
 
                                 {/* Associated Vendors Section */}
                                 <div className="mt-6 border-t pt-6 space-y-3">
-                                    <Label className="text-base font-medium">涉及厂商 / Associated Vendors</Label>
+                                    <Label className="text-base font-medium">{t("form.associatedVendors")}</Label>
 
                                     {isEditing ? (
                                         <>
-                                            <div className="text-sm text-slate-500 mb-2">选择此商机涉及的合作伙伴或供应商</div>
+                                            <div className="text-sm text-slate-500 mb-2">{t("form.associatedVendorsDesc")}</div>
                                             {form.vendorIds && form.vendorIds.length > 0 && (
                                                 <div className="flex flex-wrap gap-2 mb-2">
                                                     {form.vendorIds.map((id: string) => {
@@ -730,7 +783,7 @@ export default function OpportunityDetailPage() {
                                                                 <span>
                                                                     {allVendors.find((v: any) => v.id === id)?.name ||
                                                                         opportunity.vendors?.find(v => v.id === id)?.name ||
-                                                                        "Loading..."}
+                                                                        t("common.loading")}
                                                                 </span>
                                                                 <button type="button" onClick={() => setForm(prev => ({ ...prev, vendorIds: prev.vendorIds?.filter((pid: string) => pid !== id) }))} className="text-blue-400 hover:text-blue-600">
                                                                     <X className="h-3 w-3" />
@@ -749,7 +802,7 @@ export default function OpportunityDetailPage() {
                                                 }}
                                             >
                                                 <SelectTrigger className="w-full">
-                                                    <SelectValue placeholder="添加关联厂商..." />
+                                                    <SelectValue placeholder={t("form.addVendor")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {allVendors.filter((v: any) => !(form.vendorIds || []).includes(v.id)).map((v: any) => (
@@ -866,29 +919,40 @@ export default function OpportunityDetailPage() {
                                     )}
                                 </div>
                                 <div>
+                                    <Label>最终客户</Label>
+                                    {isEditing ? (
+                                        <Select value={opportunity.endCustomer?.id || "none"} onValueChange={handleEndCustomerUpdate}>
+                                            <SelectTrigger><SelectValue placeholder="选择最终客户" /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">无</SelectItem>
+                                                {customers.map((customer) => (
+                                                    <SelectItem key={customer.id} value={customer.id}>
+                                                        {customer.companyName}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    ) : (
+                                        <div className="p-2 bg-slate-50 rounded border">{opportunity.endCustomer?.companyName || '-'}</div>
+                                    )}
+                                </div>
+                                <div>
                                     <Label>业务类型</Label>
                                     {isEditing ? (
                                         <Select value={form.businessType || undefined} onValueChange={(v) => setForm({ ...form, businessType: v })}>
-                                            <SelectTrigger><SelectValue placeholder="选择业务类型" /></SelectTrigger>
+                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectBusinessType")} /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="new_project">新项目</SelectItem>
-                                                <SelectItem value="existing_customer_expansion">老客户扩容</SelectItem>
-                                                <SelectItem value="product_sales">产品销售</SelectItem>
-                                                <SelectItem value="service_contract">服务合同</SelectItem>
-                                                <SelectItem value="solution_integration">解决方案集成</SelectItem>
+                                                <SelectItem value="PROJECT_DEVELOPMENT">{t("options.businessType.PROJECT_DEVELOPMENT")}</SelectItem>
+                                                <SelectItem value="OUTSOURCING">{t("options.businessType.OUTSOURCING")}</SelectItem>
+                                                <SelectItem value="PRODUCT_SALES">{t("options.businessType.PRODUCT_SALES")}</SelectItem>
+                                                <SelectItem value="CONSULTING">{t("options.businessType.CONSULTING")}</SelectItem>
+                                                <SelectItem value="OTHER">{t("options.businessType.OTHER")}</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     ) : (
                                         <div className="p-2 bg-slate-50 rounded border">{(() => {
                                             if (!opportunity.businessType) return '-';
-                                            const businessTypeMap: Record<string, string> = {
-                                                'new_project': '新项目',
-                                                'existing_customer_expansion': '老客户扩容',
-                                                'product_sales': '产品销售',
-                                                'service_contract': '服务合同',
-                                                'solution_integration': '解决方案集成',
-                                            };
-                                            return businessTypeMap[opportunity.businessType] || opportunity.businessType;
+                                            return businessTypeLabelMap[opportunity.businessType] || opportunity.businessType;
                                         })()}</div>
                                     )}
                                 </div>
@@ -942,24 +1006,6 @@ export default function OpportunityDetailPage() {
                                     )}
                                 </div>
                                 <div>
-                                    <Label>{t("form.dealType")}</Label>
-                                    {isEditing ? (
-                                        <Select value={form.dealType || ""} onValueChange={(v) => setForm({ ...form, dealType: v })}>
-                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectType")} /></SelectTrigger>
-                                            <SelectContent>
-                                                {dealTypeOptions.map((option) => (
-                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">{(() => {
-                                            if (!opportunity.dealType) return '-';
-                                            return dealTypeLabelMap[opportunity.dealType] || opportunity.dealType;
-                                        })()}</div>
-                                    )}
-                                </div>
-                                <div>
                                     <Label>{t("form.salesOwner")}</Label>
                                     {isEditing ? (
                                         <Input value={form.salesOwner} onChange={(e) => setForm({ ...form, salesOwner: e.target.value })} />
@@ -973,8 +1019,8 @@ export default function OpportunityDetailPage() {
                                         <Select value={form.deliveryModel || undefined} onValueChange={(v) => setForm({ ...form, deliveryModel: v })}>
                                             <SelectTrigger><SelectValue placeholder="选择模式" /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="onsite">驻场</SelectItem>
-                                                <SelectItem value="remote">远程</SelectItem>
+                                                <SelectItem value="onsite">产品</SelectItem>
+                                                <SelectItem value="remote">服务</SelectItem>
                                                 <SelectItem value="hybrid">混合</SelectItem>
                                             </SelectContent>
                                         </Select>
@@ -999,7 +1045,7 @@ export default function OpportunityDetailPage() {
                                     )}
                                 </div>
                                 <div className="col-span-2 space-y-2">
-                                    <Label>涉及厂商</Label>
+                                    <Label>{t("form.associatedVendors")}</Label>
                                     {isEditing ? (
                                         <div className="space-y-2">
                                             {form.vendorIds.length > 0 && (
@@ -1025,7 +1071,7 @@ export default function OpportunityDetailPage() {
                                                 }}
                                             >
                                                 <SelectTrigger>
-                                                    <SelectValue placeholder="添加关联厂商..." />
+                                                    <SelectValue placeholder={t("form.addVendor")} />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                     {allVendors.filter(v => !form.vendorIds.includes(v.id)).map(v => (
@@ -1406,18 +1452,6 @@ export default function OpportunityDetailPage() {
                                                                 </div>
                                                             </div>
                                                             <div className="space-y-1">
-                                                                <span className="text-slate-500 block text-xs">{t("options.procurement.fees.bondAmount")}</span>
-                                                                <div className="relative">
-                                                                    <span className="absolute left-2 top-2 text-xs text-slate-400">¥</span>
-                                                                    <Input
-                                                                        type="number"
-                                                                        className="h-8 pl-5 bg-white"
-                                                                        defaultValue={proc.bondAmount || 0}
-                                                                        onBlur={(e) => handleUpdateProcurement(proc.id, { bondAmount: Number(e.target.value) })}
-                                                                    />
-                                                                </div>
-                                                            </div>
-                                                            <div className="space-y-1">
                                                                 <span className="text-slate-500 block text-xs">{t("options.procurement.fees.agencyFee")}</span>
                                                                 <div className="relative">
                                                                     <span className="absolute left-2 top-2 text-xs text-slate-400">¥</span>
@@ -1438,6 +1472,46 @@ export default function OpportunityDetailPage() {
                                                                         className="h-8 pl-5 bg-white"
                                                                         defaultValue={proc.printingFee || 0}
                                                                         onBlur={(e) => handleUpdateProcurement(proc.id, { printingFee: Number(e.target.value) })}
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mb-6 p-4 bg-slate-50/50 rounded-lg border border-slate-100">
+                                                        <h4 className="text-sm font-medium text-slate-700 mb-3">保证金</h4>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <span className="text-slate-500 block text-xs">是否需要保证金</span>
+                                                                <Select
+                                                                    value={proc.depositAmount === null || proc.depositAmount === undefined ? "no" : "yes"}
+                                                                    onValueChange={(value) => {
+                                                                        if (value === "no") {
+                                                                            handleUpdateProcurement(proc.id, { depositAmount: null });
+                                                                        } else if (proc.depositAmount === null || proc.depositAmount === undefined) {
+                                                                            handleUpdateProcurement(proc.id, { depositAmount: 0 });
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <SelectTrigger className="h-8 bg-white">
+                                                                        <SelectValue placeholder="请选择" />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        <SelectItem value="yes">是</SelectItem>
+                                                                        <SelectItem value="no">否</SelectItem>
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <span className="text-slate-500 block text-xs">{t("options.procurement.fees.bondAmount")}</span>
+                                                                <div className="relative">
+                                                                    <span className="absolute left-2 top-2 text-xs text-slate-400">¥</span>
+                                                                    <Input
+                                                                        type="number"
+                                                                        className="h-8 pl-5 bg-white"
+                                                                        defaultValue={proc.depositAmount ?? 0}
+                                                                        disabled={proc.depositAmount === null || proc.depositAmount === undefined}
+                                                                        onBlur={(e) => handleUpdateProcurement(proc.id, { depositAmount: Number(e.target.value) })}
                                                                     />
                                                                 </div>
                                                             </div>

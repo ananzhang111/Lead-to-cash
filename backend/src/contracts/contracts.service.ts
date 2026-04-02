@@ -9,6 +9,31 @@ import { ContractStatus, LineItemType, MilestoneStatus } from '@prisma/client';
 export class ContractsService {
     constructor(private prisma: PrismaService) { }
 
+    private getContractPrefix(contractType: 'SALES' | 'PROCUREMENT', year: number) {
+        return `${contractType === 'PROCUREMENT' ? 'PCR' : 'CTR'}-${year}-`;
+    }
+
+    private async generateNextContractNumber(contractType: 'SALES' | 'PROCUREMENT', year = new Date().getFullYear()) {
+        const prefix = this.getContractPrefix(contractType, year);
+        const latestContract = await this.prisma.contract.findFirst({
+            where: {
+                contractType,
+                contractNumber: { startsWith: prefix },
+            },
+            orderBy: { contractNumber: 'desc' },
+        });
+
+        let nextNum = 1;
+        if (latestContract?.contractNumber) {
+            const lastNum = parseInt(latestContract.contractNumber.split('-')[2], 10);
+            if (!Number.isNaN(lastNum)) {
+                nextNum = lastNum + 1;
+            }
+        }
+
+        return `${prefix}${nextNum.toString().padStart(4, '0')}`;
+    }
+
     async create(createContractDto: CreateContractDto, userId: string) {
         try {
             console.log('[ContractsService] Creating contract with DTO:', JSON.stringify(createContractDto, null, 2));
@@ -25,28 +50,10 @@ export class ContractsService {
                 throw new BadRequestException(`该商机已存在合同：${existingContract.contractNumber}`);
             }
 
-            // Generate sequential contract number starting from 01 (RESET)
+            // Generate sequential sales contract number
             const year = new Date().getFullYear();
-            const prefix = `CTR-${year}-`;
-            
-            // Find the highest existing contract number for this year
-            const allContracts = await this.prisma.contract.findMany({
-                where: {
-                    contractNumber: { startsWith: prefix }
-                },
-                orderBy: { contractNumber: 'desc' },
-                take: 1
-            });
-
-            let nextNum = 1;
-            if (allContracts.length > 0 && allContracts[0].contractNumber) {
-                const lastNum = parseInt(allContracts[0].contractNumber.split('-')[2], 10);
-                nextNum = lastNum + 1;
-            }
-            
-            const contractNumber = `${prefix}${nextNum.toString().padStart(2, '0')}`;
+            const contractNumber = await this.generateNextContractNumber('SALES', year);
             console.log('[ContractsService] Generated contract number:', contractNumber);
-            console.log('[ContractsService] *** CONTRACT NUMBER RESET TO 01 ***');
 
             // Fetch opportunity with related data
             const opportunity = await this.prisma.opportunity.findUnique({
@@ -119,6 +126,7 @@ export class ContractsService {
                 data: {
                     ...createContractDto,
                     contractNumber, // Override with generated number
+                    signingCustomerId: createContractDto.signingCustomerId || opportunity.customerId,
                     totalContractValue,
                     // Pricing information - safely handle undefined/null
                     wonPrice: wonProcurement?.wonPrice != null ? Number(wonProcurement.wonPrice) : null,
@@ -193,6 +201,7 @@ export class ContractsService {
                     include: { customer: true }
                 },
                 vendor: true,  // For procurement contracts
+                signingCustomer: true,
                 endCustomer: true,  // For procurement contracts
                 relatedSalesContract: {  // For procurement contracts
                     include: {
@@ -227,6 +236,7 @@ export class ContractsService {
             include: {
                 opportunity: { include: { customer: true } },
                 vendor: true,  // For procurement contracts
+                signingCustomer: true,
                 endCustomer: true,  // For procurement contracts
                 relatedSalesContract: {  // For procurement contracts
                     include: {
@@ -525,32 +535,14 @@ export class ContractsService {
     async createProcurementContract(dto: CreateProcurementContractDto, userId: string) {
         // Generate sequential contract number for procurement contracts
         const year = new Date().getFullYear();
-        const prefix = `PCR-${year}-`;
-        
-        // Find the highest existing procurement contract number for this year
-        const allProcurementContracts = await this.prisma.contract.findMany({
-            where: {
-                contractNumber: { startsWith: prefix },
-                contractType: 'PROCUREMENT'
-            },
-            orderBy: { contractNumber: 'desc' },
-            take: 1
-        });
-
-        let nextNum = 1;
-        if (allProcurementContracts.length > 0 && allProcurementContracts[0].contractNumber) {
-            const lastNum = parseInt(allProcurementContracts[0].contractNumber.split('-')[2], 10);
-            nextNum = lastNum + 1;
-        }
-        
-        const contractNumber = `${prefix}${nextNum.toString().padStart(2, '0')}`;
+        const contractNumber = await this.generateNextContractNumber('PROCUREMENT', year);
         
         return this.prisma.contract.create({
             data: {
                 contractNumber, // Use generated number
                 contractType: 'PROCUREMENT',
                 vendorId: dto.vendorId,
-                procurementCategory: dto.procurementCategory,
+                procurementCategory: dto.procurementCategory || 'OTHER',
                 relatedSalesContractId: dto.relatedSalesContractId,
                 endCustomerId: dto.endCustomerId,  // 最终客户
                 totalContractValue: dto.totalContractValue,

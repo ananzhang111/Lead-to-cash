@@ -6,6 +6,10 @@ export class CreateOpportunityDto {
     customerId: string;
 
     @IsString()
+    @IsOptional()
+    endCustomerId?: string;
+
+    @IsString()
     @IsNotEmpty()
     title: string;
 

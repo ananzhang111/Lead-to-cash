@@ -31,6 +31,13 @@ interface Procurement {
 export default function Home() {
   const { t } = useI18n();
 
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("zh-CN", {
+      style: "currency",
+      currency: "CNY",
+      maximumFractionDigits: 2,
+    }).format(value);
+
   const [kpiData, setKpiData] = useState({
     totalCashIn: 0,
     pendingInvoices: 0,
@@ -140,7 +147,7 @@ export default function Home() {
               <DollarSign className="h-4 w-4 text-emerald-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-emerald-600">${kpiData.totalCashIn.toLocaleString()}</div>
+              <div className="text-2xl font-bold text-emerald-600">{formatCurrency(kpiData.totalCashIn)}</div>
               <p className="text-xs text-muted-foreground">{t("dashboard.kpi.cashGrowth")}</p>
             </CardContent>
           </Card>
@@ -151,7 +158,7 @@ export default function Home() {
               <AlertCircle className="h-4 w-4 text-amber-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-600">${kpiData.pendingInvoices.toLocaleString()}</div>
+              <div className="text-2xl font-bold text-amber-600">{formatCurrency(kpiData.pendingInvoices)}</div>
               <p className="text-xs text-muted-foreground">{t("dashboard.kpi.actionInvoice")}</p>
             </CardContent>
           </Card>
@@ -163,7 +170,7 @@ export default function Home() {
                 <Clock className="h-4 w-4 text-slate-400" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">${kpiData.projectedRevenue.toLocaleString()}</div>
+                <div className="text-2xl font-bold">{formatCurrency(kpiData.projectedRevenue)}</div>
                 <p className="text-xs text-muted-foreground">{t("dashboard.kpi.activeCount", { count: kpiData.activeDealsCount })}</p>
               </CardContent>
             </Card>
@@ -213,9 +220,7 @@ export default function Home() {
                         </Link>
                       </TableCell>
                       <TableCell>
-                        <div className="font-medium">
-                          ${project.value.toLocaleString()}
-                        </div>
+                        <div className="font-medium">{formatCurrency(project.value)}</div>
                       </TableCell>
                       <TableCell className="text-right">
                         <Badge variant="outline">{project.status}</Badge>
@@ -249,7 +254,7 @@ export default function Home() {
                       <p className="text-sm text-muted-foreground">{milestone.client}</p>
                     </div>
                     <div className="ml-auto font-medium">
-                      {new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' }).format(milestone.amount)}
+                      {formatCurrency(milestone.amount)}
                     </div>
                   </div>
                 ))}

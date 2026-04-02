@@ -105,4 +105,8 @@ export class CreateContractDto {
     @IsOptional()
     @IsString()
     drafterId?: string;
+
+    @IsOptional()
+    @IsString()
+    signingCustomerId?: string;
 }

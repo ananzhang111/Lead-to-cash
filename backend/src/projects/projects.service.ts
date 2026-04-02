@@ -255,7 +255,7 @@ export class ProjectsService {
         const contracts = await this.prisma.contract.findMany({
             where: {
                 contractType: ContractType.SALES,
-                status: { not: ContractStatus.Terminated }
+                status: ContractStatus.Signed
             },
             select: { id: true, contractNumber: true }
         });

@@ -378,6 +378,7 @@
         },
         "tabs": {
             "overview": "概览",
+            "financial": "财务运营",
             "resources": "团队分配",
             "communication": "沟通计划",
             "risks": "风险跟踪",
@@ -646,7 +647,7 @@
             "empty": "暂无附件。"
         },
         "status": {
-            "Draft": "草稿",
+            "Draft": "待签署",
             "CustomerReview": "客户审核",
             "InternalReview": "内部审核",
             "CustomerSeal": "客户盖章",

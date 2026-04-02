@@ -183,22 +183,25 @@ export default function OpportunitiesPage() {
                                             {t("table.status")} <ArrowUpDown className="ml-2 h-4 w-4" />
                                         </Button>
                                     </TableHead>
+                                    <TableHead>是否交保证金</TableHead>
                                     <TableHead className="text-right">{t("common.actions")}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {isLoading ? (
                                     <TableRow>
-                                        <TableCell colSpan={9} className="h-24 text-center">{t("common.loading")}</TableCell>
+                                        <TableCell colSpan={10} className="h-24 text-center">{t("common.loading")}</TableCell>
                                     </TableRow>
                                 ) : opportunities.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={9} className="h-24 text-center text-slate-500">{t("opportunities.noData")}</TableCell>
+                                        <TableCell colSpan={10} className="h-24 text-center text-slate-500">{t("opportunities.noData")}</TableCell>
                                     </TableRow>
                                 ) : (
                                     sortedOpportunities.map((opp) => {
                                         const wonProcurement = opp.procurements?.find((p: any) => p.status === 'Won');
+                                        const activeProcurement = wonProcurement || opp.procurements?.[0];
                                         const winningPrice = wonProcurement?.wonPrice;
+                                        const hasDeposit = activeProcurement?.depositAmount !== null && activeProcurement?.depositAmount !== undefined;
 
                                         return (
                                             <TableRow key={opp.id} className="hover:bg-slate-50/50 cursor-pointer" onClick={() => router.push(`/opportunities/${opp.id}`)}>
@@ -256,6 +259,11 @@ export default function OpportunitiesPage() {
                                                             </span>
                                                         );
                                                     })()}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${hasDeposit ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+                                                        {hasDeposit ? '是' : '否'}
+                                                    </span>
                                                 </TableCell>
                                                 <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                                                     <Button

@@ -23,9 +23,7 @@ export default function NewProcurementContractPage() {
     const [customers, setCustomers] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
-        contractNumber: '',
         vendorId: '',
-        procurementCategory: 'OTHER',
         relatedSalesContractId: undefined as string | undefined,
         endCustomerId: undefined as string | undefined,  // 最终客户
         totalContractValue: '',
@@ -134,17 +132,6 @@ export default function NewProcurementContractPage() {
                         <CardTitle>{getLabel("contract.contractInfo", "合同信息")}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        {/* Contract Number */}
-                        <div className="grid gap-2">
-                            <Label htmlFor="contractNumber">{getLabel("contract.number", "合同编号")} *</Label>
-                            <Input
-                                id="contractNumber"
-                                value={formData.contractNumber}
-                                onChange={(e) => handleChange('contractNumber', e.target.value)}
-                                required
-                            />
-                        </div>
-
                         {/* Vendor Selection */}
                         <div className="grid gap-2">
                             <Label htmlFor="vendorId">{getLabel("vendor.vendor", "供应商")} *</Label>
@@ -158,23 +145,6 @@ export default function NewProcurementContractPage() {
                                             {vendor.name}
                                         </SelectItem>
                                     ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        {/* Procurement Category */}
-                        <div className="grid gap-2">
-                            <Label htmlFor="procurementCategory">{getLabel("contract.category", "采购类别")} *</Label>
-                            <Select value={formData.procurementCategory} onValueChange={(value) => handleChange('procurementCategory', value)}>
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="SUBCONTRACTING">项目分包</SelectItem>
-                                    <SelectItem value="SOFTWARE_LICENSE">软件许可</SelectItem>
-                                    <SelectItem value="OFFICE_RENT">办公室租赁</SelectItem>
-                                    <SelectItem value="CONSULTING">咨询服务</SelectItem>
-                                    <SelectItem value="OTHER">其他</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

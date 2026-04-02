@@ -66,6 +66,9 @@ interface Contract {
         title: string;
         customer: { companyName: string };
     };
+    signingCustomerId?: string | null;
+    signingCustomer?: { id: string; companyName: string } | null;
+    endCustomer?: { id: string; companyName: string } | null;
     drafter?: { username: string; displayName?: string };
     approver?: { username: string };
     milestones: any[];
@@ -83,11 +86,13 @@ export default function ContractDetailPage() {
     const [isSaving, setIsSaving] = useState(false);
     const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
     const [users, setUsers] = useState<any[]>([]);
+    const [customers, setCustomers] = useState<any[]>([]);
     const [drafterInput, setDrafterInput] = useState('');
     const [paymentTerms, setPaymentTerms] = useState<string>(''); // Added based on instruction's useEffect
     const [documents, setDocuments] = useState<any[]>([]); // Added based on instruction's useEffect
     const [milestones, setMilestones] = useState<any[]>([]); // Added based on instruction's useEffect
     const [selectedDocStage, setSelectedDocStage] = useState<string>(''); // Selected document stage
+    const [isUpdatingSigningCustomer, setIsUpdatingSigningCustomer] = useState(false);
 
     // Edit State
     const [isEditing, setIsEditing] = useState(false);
@@ -98,9 +103,6 @@ export default function ContractDetailPage() {
     const [milestoneFilter, setMilestoneFilter] = useState('All');
     const [showMilestoneInput, setShowMilestoneInput] = useState(false);
 
-    // Force Status Update State
-    const [showStatusDialog, setShowStatusDialog] = useState(false);
-    const [selectedStatus, setSelectedStatus] = useState<string>('');
     const id = params.id as string;
 
     useEffect(() => {
@@ -108,31 +110,18 @@ export default function ContractDetailPage() {
             fetchContract();
             fetchPaymentAccounts();
             fetchUsers();
+            fetchCustomers();
         }
     }, [id]);
 
     useEffect(() => {
         if (contract) {
-            setSelectedStatus(contract.status);
             setRiskText(contract.riskAssessment || '');
             setPaymentTerms(contract.paymentTerms || '');
             setDocuments(contract.documents || []);
             setMilestones(contract.milestones || []);
         }
     }, [contract]);
-
-    const handleForceUpdateStatus = async () => {
-        if (!selectedStatus) return;
-        try {
-            await api.patch(`/contracts/${id}/status`, { status: selectedStatus });
-            toast.success(t("common.saved"));
-            setShowStatusDialog(false);
-            fetchContract();
-        } catch (error: any) {
-            console.error(error);
-            toast.error(error.message || t("common.error"));
-        }
-    };
 
     const fetchPaymentAccounts = async () => {
         try {
@@ -149,6 +138,15 @@ export default function ContractDetailPage() {
             setUsers(data);
         } catch (error) {
             console.error('Failed to fetch users:', error);
+        }
+    };
+
+    const fetchCustomers = async () => {
+        try {
+            const data = await api.get('/customers');
+            setCustomers(data);
+        } catch (error) {
+            console.error('Failed to fetch customers:', error);
         }
     };
 
@@ -189,6 +187,22 @@ export default function ContractDetailPage() {
             if (!silent) toast.error(e.message || t("common.error"));
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const handleSigningCustomerChange = async (value: string) => {
+        setIsUpdatingSigningCustomer(true);
+        try {
+            await api.patch(`/contracts/${id}`, {
+                signingCustomerId: value === 'none' ? null : value,
+            });
+            toast.success('签约客户已更新');
+            fetchContract();
+        } catch (error: any) {
+            console.error(error);
+            toast.error(error?.message || '更新签约客户失败');
+        } finally {
+            setIsUpdatingSigningCustomer(false);
         }
     };
 
@@ -239,6 +253,7 @@ export default function ContractDetailPage() {
                 disputeResolution: editData.disputeResolution,
                 specialTerms: editData.specialTerms,
                 drafterId: matchedUser?.id || null,
+                signingCustomerId: editData.signingCustomerId || null,
                 // Risk Assessment
                 riskAssessment: riskText
             };
@@ -353,23 +368,15 @@ export default function ContractDetailPage() {
         }
     };
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'Draft': return 'bg-slate-500 hover:bg-slate-600 text-white border-slate-600';
-            case 'CustomerReview': return 'bg-orange-500 hover:bg-orange-600 text-white border-orange-600';
-            case 'InternalReview': return 'bg-blue-500 hover:bg-blue-600 text-white border-blue-600';
-            case 'CustomerSeal': return 'bg-purple-500 hover:bg-purple-600 text-white border-purple-600';
-            case 'InternalSeal': return 'bg-indigo-500 hover:bg-indigo-600 text-white border-indigo-600';
-            case 'Signed': return 'bg-green-600 hover:bg-green-700 text-white border-green-700';
-            case 'Terminated': return 'bg-red-600 hover:bg-red-700 text-white border-red-700';
-            default: return 'bg-slate-500 text-white';
-        }
-    };
-
     if (loading || !contract) return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
 
     const status = contract.status;
     const isDraft = status === 'Draft';
+    const signingCustomerName =
+        contract.signingCustomer?.companyName
+        || contract.opportunity?.customer?.companyName
+        || (contract as any).relatedSalesContract?.opportunity?.customer?.companyName
+        || '-';
     // Workflow: Draft -> CustomerReview -> InternalReview -> CustomerSeal -> InternalSeal -> Signed
 
 
@@ -388,32 +395,6 @@ export default function ContractDetailPage() {
                         <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-3">
                             <div className="flex items-center gap-2">
                                 {contract.contractNumber}
-                                <Select
-                                    value={contract.status}
-                                    onValueChange={async (newStatus) => {
-                                        try {
-                                            await api.patch(`/contracts/${id}/status`, { status: newStatus });
-                                            toast.success(t("common.saved"));
-                                            fetchContract();
-                                        } catch (e) {
-                                            console.error(e);
-                                            toast.error(t("common.error"));
-                                        }
-                                    }}
-                                >
-                                    <SelectTrigger className={`w-[180px] h-8 font-medium ${getStatusColor(contract.status)} border-0`}>
-                                        <SelectValue>{t(`contract.status.${contract.status}`)}</SelectValue>
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Draft">{t("contract.status.Draft")}</SelectItem>
-                                        <SelectItem value="CustomerReview">{t("contract.status.CustomerReview")}</SelectItem>
-                                        <SelectItem value="InternalReview">{t("contract.status.InternalReview")}</SelectItem>
-                                        <SelectItem value="CustomerSeal">{t("contract.status.CustomerSeal")}</SelectItem>
-                                        <SelectItem value="InternalSeal">{t("contract.status.InternalSeal")}</SelectItem>
-                                        <SelectItem value="Signed">{t("contract.status.Signed")}</SelectItem>
-                                        <SelectItem value="Terminated">{t("contract.status.Terminated")}</SelectItem>
-                                    </SelectContent>
-                                </Select>
                             </div>
                         </h1>
                         <p className="text-slate-500 mt-1">
@@ -480,7 +461,7 @@ export default function ContractDetailPage() {
                                         <div>
                                             <Label className="text-sm text-slate-500">合同状态</Label>
                                             <div className="text-sm font-medium bg-slate-100 px-3 py-2 rounded">
-                                                {contract.status === 'Draft' ? '草稿' : contract.status}
+                                                {contract.status === 'Draft' ? '待签署' : t(`contract.status.${contract.status}`)}
                                             </div>
                                         </div>
                                     </div>
@@ -501,6 +482,32 @@ export default function ContractDetailPage() {
                                                     onChange={(e) => setDrafterInput(e.target.value)}
                                                     placeholder="输入用户名或显示名"
                                                 />
+                                            </div>
+                                            <div className="col-span-2">
+                                                <Label className="text-sm text-slate-500">签约客户</Label>
+                                                <div className="mt-2">
+                                                    <Select
+                                                        value={editData.signingCustomerId || 'none'}
+                                                        onValueChange={(value) =>
+                                                            setEditData({
+                                                                ...editData,
+                                                                signingCustomerId: value === 'none' ? '' : value,
+                                                            })
+                                                        }
+                                                    >
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder="选择签约客户" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="none">未设置</SelectItem>
+                                                            {customers.map((customer: any) => (
+                                                                <SelectItem key={customer.id} value={customer.id}>
+                                                                    {customer.companyName}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -1016,6 +1023,31 @@ export default function ContractDetailPage() {
                                                     <div>{new Date(contract.endDate).toLocaleDateString()}</div>
                                                 </div>
                                             )}
+                                            <div className="col-span-2">
+                                                <Label>签约客户</Label>
+                                                <div className="mt-2 max-w-md">
+                                                    <Select
+                                                        value={contract.signingCustomerId || 'none'}
+                                                        onValueChange={handleSigningCustomerChange}
+                                                        disabled={isUpdatingSigningCustomer}
+                                                    >
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder="选择签约客户" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="none">未设置</SelectItem>
+                                                            {customers.map((customer: any) => (
+                                                                <SelectItem key={customer.id} value={customer.id}>
+                                                                    {customer.companyName}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <div className="mt-2 text-xs text-slate-500">
+                                                        当前：{signingCustomerName}
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
