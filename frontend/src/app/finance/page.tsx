@@ -36,6 +36,12 @@ export default function FinancePage() {
     const [invoiceGroups, setInvoiceGroups] = useState<InvoiceGroup[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+    const agingAnalysis = dashboardData?.agingAnalysis ?? {
+        notDue: 0,
+        overdue30: 0,
+        overdue90: 0,
+        overdueMore: 0,
+    };
 
     useEffect(() => {
         fetchDashboardData();
@@ -263,9 +269,7 @@ export default function FinancePage() {
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
                 <div className="col-span-3">
-                    {dashboardData?.agingAnalysis && (
-                        <AgingChart data={dashboardData.agingAnalysis} />
-                    )}
+                    <AgingChart data={agingAnalysis} />
                 </div>
 
                 <div className="col-span-4">
@@ -577,9 +581,7 @@ export default function FinancePage() {
                             <CardDescription>应收账款分布情况</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {dashboardData && (
-                                <AgingChart data={dashboardData.agingData} />
-                            )}
+                            <AgingChart data={agingAnalysis} />
                         </CardContent>
                     </Card>
                 </TabsContent>

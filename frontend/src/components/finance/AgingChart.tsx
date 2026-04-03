@@ -4,34 +4,41 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface AgingChartProps {
-    data: {
-        notDue: number;
-        overdue30: number;
-        overdue90: number;
-        overdueMore: number;
-    };
+    data?: {
+        notDue?: number;
+        overdue30?: number;
+        overdue90?: number;
+        overdueMore?: number;
+    } | null;
 }
 
 export function AgingChart({ data }: AgingChartProps) {
+    const safeData = {
+        notDue: data?.notDue ?? 0,
+        overdue30: data?.overdue30 ?? 0,
+        overdue90: data?.overdue90 ?? 0,
+        overdueMore: data?.overdueMore ?? 0,
+    };
+
     const chartData = [
         {
             name: '未逾期',
-            amount: data.notDue,
+            amount: safeData.notDue,
             color: '#22c55e' // Green
         },
         {
             name: '逾期 1-30 天',
-            amount: data.overdue30,
+            amount: safeData.overdue30,
             color: '#3b82f6' // Blue
         },
         {
             name: '逾期 30-90 天',
-            amount: data.overdue90,
+            amount: safeData.overdue90,
             color: '#f59e0b' // Amber/Orange
         },
         {
             name: '逾期 >90 天',
-            amount: data.overdueMore,
+            amount: safeData.overdueMore,
             color: '#ef4444' // Red
         }
     ];

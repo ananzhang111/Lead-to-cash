@@ -18,13 +18,23 @@ export class RetrievalService {
     ) { }
 
     async search(query: string, topK = 10): Promise<ScoredChunk[]> {
-        // 1. Get Query Embedding
-        const queryVector = await this.ingestion.getEmbedding(query);
+        if (this.ingestion.isLocalEmbeddingDisabled()) {
+            this.logger.warn(`Query: "${query}" skipped retrieval because local embeddings are disabled in the current runtime.`);
+            return [];
+        }
 
-        // 2. Fetch all chunks (In-Memory Search Strategy for SQLite Demo)
+        // 1. Fetch all chunks first. If the knowledge base is empty, skip embedding entirely.
         const allChunks = await this.prisma.documentChunk.findMany({
             include: { document: true },
         });
+
+        if (allChunks.length === 0) {
+            this.logger.log(`Query: "${query}" skipped retrieval because there are no indexed chunks.`);
+            return [];
+        }
+
+        // 2. Get Query Embedding
+        const queryVector = await this.ingestion.getEmbedding(query);
 
         // 3. Calculate Similarity
         const scores = allChunks.map(chunk => {

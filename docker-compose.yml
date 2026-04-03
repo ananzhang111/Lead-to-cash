@@ -10,6 +10,10 @@ services:
     environment:
       - PORT=3001
       - DATABASE_URL=file:./dev.db
+      - OPENAI_BASE_URL=http://host.docker.internal:1234/v1
+      - OPENAI_API_KEY=lm-studio
+      - LLM_MODEL=qwen2.5-vl-7b-instruct
+      - DISABLE_LOCAL_EMBEDDINGS=true
     restart: always
 
   frontend:
