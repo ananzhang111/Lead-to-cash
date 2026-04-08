@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
@@ -19,6 +19,12 @@ import { api } from "@/lib/api";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { CustomerDialog } from "@/app/customers/components/CustomerDialog";
 import { VendorDialog } from "@/app/settings/vendors/components/VendorDialog";
+import {
+    BUSINESS_TYPE_CATEGORIES,
+    getBusinessTypeLevel1Label,
+    getBusinessTypeLevel2Options,
+    getBusinessTypeLevel3Options,
+} from "@/lib/opportunity-business-categories";
 
 export default function NewOpportunityPage() {
     const { t } = useI18n();
@@ -28,6 +34,8 @@ export default function NewOpportunityPage() {
     const [richDescription, setRichDescription] = useState("");
     const [pendingFiles, setPendingFiles] = useState<File[]>([]);
     const [isDragging, setIsDragging] = useState(false);
+    const [customLevel3Input, setCustomLevel3Input] = useState("");
+    const [customLevel3OptionsMap, setCustomLevel3OptionsMap] = useState<Record<string, string[]>>({});
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const splitBilingualLabel = (label: string) => {
@@ -151,12 +159,64 @@ export default function NewOpportunityPage() {
             competitors: "",
             decisionMakers: "",
             salesOwner: "",
+            businessType: "",
             dealType: "",
             deliveryModel: "",
             estimatedEffort: 0,
             richDescription: "",
         },
     });
+
+    const selectedBusinessType = useWatch({ control: form.control, name: "businessType" });
+    const selectedBusinessSubType = useWatch({ control: form.control, name: "dealType" });
+    const selectedBusinessLevel3 = useWatch({ control: form.control, name: "deliveryModel" });
+    const level3GroupKey = `${selectedBusinessType || ""}::${selectedBusinessSubType || ""}`;
+    const level2Options = getBusinessTypeLevel2Options(selectedBusinessType);
+    const baseLevel3Options = getBusinessTypeLevel3Options(selectedBusinessType, selectedBusinessSubType);
+    const customLevel3Options = customLevel3OptionsMap[level3GroupKey] ?? [];
+    const level3Options = [...baseLevel3Options, ...customLevel3Options.filter((option) => !baseLevel3Options.includes(option))];
+    const hasCustomLevel3 = !!selectedBusinessLevel3 && !level3Options.includes(selectedBusinessLevel3);
+
+    const applyCustomLevel3 = () => {
+        const value = customLevel3Input.trim();
+        if (!value || !selectedBusinessType || !selectedBusinessSubType) return;
+        setCustomLevel3OptionsMap((prev) => {
+            const current = prev[level3GroupKey] ?? [];
+            if (current.includes(value)) {
+                return prev;
+            }
+            return {
+                ...prev,
+                [level3GroupKey]: [...current, value],
+            };
+        });
+        form.setValue("deliveryModel", value, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+        setCustomLevel3Input("");
+    };
+
+    const clearLevel3Selection = () => {
+        if (!selectedBusinessLevel3) return;
+
+        if (customLevel3Options.includes(selectedBusinessLevel3)) {
+            setCustomLevel3OptionsMap((prev) => {
+                const current = prev[level3GroupKey] ?? [];
+                const next = current.filter((option) => option !== selectedBusinessLevel3);
+
+                if (next.length === 0) {
+                    const updated = { ...prev };
+                    delete updated[level3GroupKey];
+                    return updated;
+                }
+
+                return {
+                    ...prev,
+                    [level3GroupKey]: next,
+                };
+            });
+        }
+
+        form.setValue("deliveryModel", "", { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+    };
 
     // Auto-save logic
     const STORAGE_KEY = 'opportunity_form_draft';
@@ -646,21 +706,104 @@ export default function NewOpportunityPage() {
                                         <Input {...form.register("expectedCloseDate")} type="date" />
                                     </div>
                                     <div>
-                                        <Label>{t("form.businessType")}</Label>
+                                        <Label>业务一级分类</Label>
                                         <Select
                                             value={form.watch("businessType")}
-                                            onValueChange={(v) => form.setValue("businessType", v)}
+                                            onValueChange={(v) => {
+                                                form.setValue("businessType", v);
+                                                form.setValue("dealType", "");
+                                                form.setValue("deliveryModel", "");
+                                                setCustomLevel3Input("");
+                                            }}
                                         >
-                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectBusinessType")} /></SelectTrigger>
+                                            <SelectTrigger><SelectValue placeholder="选择一级分类" /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="PROJECT_DEVELOPMENT">{t("options.businessType.PROJECT_DEVELOPMENT")}</SelectItem>
-                                                <SelectItem value="OUTSOURCING">{t("options.businessType.OUTSOURCING")}</SelectItem>
-                                                <SelectItem value="PRODUCT_SALES">{t("options.businessType.PRODUCT_SALES")}</SelectItem>
-                                                <SelectItem value="CONSULTING">{t("options.businessType.CONSULTING")}</SelectItem>
-                                                <SelectItem value="OTHER">{t("options.businessType.OTHER")}</SelectItem>
-                                                <SelectItem value="OUTSOURCING">{t("options.dealType.OUTSOURCING")}</SelectItem>
+                                                {Object.entries(BUSINESS_TYPE_CATEGORIES).map(([value, item]) => (
+                                                    <SelectItem key={value} value={value}>{item.label}</SelectItem>
+                                                ))}
                                             </SelectContent>
                                         </Select>
+                                    </div>
+                                    <div>
+                                        <Label>业务二级分类</Label>
+                                        <Select
+                                            value={form.watch("dealType") || ""}
+                                            onValueChange={(v) => {
+                                                form.setValue("dealType", v);
+                                                form.setValue("deliveryModel", "");
+                                                setCustomLevel3Input("");
+                                            }}
+                                            disabled={!selectedBusinessType}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="选择二级分类" /></SelectTrigger>
+                                            <SelectContent>
+                                                {level2Options.map((option) => (
+                                                    <SelectItem key={option} value={option}>{option}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div>
+                                        <Label>业务三级分类</Label>
+                                        <div className="flex gap-2">
+                                            <Select
+                                                value={selectedBusinessLevel3 || ""}
+                                                onValueChange={(v) => form.setValue("deliveryModel", v, { shouldDirty: true, shouldTouch: true, shouldValidate: true })}
+                                                disabled={!selectedBusinessType || !selectedBusinessSubType}
+                                            >
+                                                <SelectTrigger className="flex-1"><SelectValue placeholder="选择三级分类" /></SelectTrigger>
+                                                <SelectContent>
+                                                    {hasCustomLevel3 && (
+                                                        <SelectItem value={selectedBusinessLevel3}>{selectedBusinessLevel3}</SelectItem>
+                                                    )}
+                                                    {level3Options.map((option) => (
+                                                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="icon"
+                                                disabled={!selectedBusinessLevel3}
+                                                onClick={clearLevel3Selection}
+                                                aria-label="删除三级分类"
+                                                title="删除三级分类"
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
+                                        <div className="mt-2 space-y-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 p-3">
+                                            <div className="text-xs text-slate-500">没有合适项时，可直接输入自定义三级分类</div>
+                                            <div className="flex gap-2">
+                                                <Input
+                                                    value={customLevel3Input}
+                                                    placeholder="输入自定义三级分类"
+                                                    className="h-9"
+                                                    disabled={!selectedBusinessType || !selectedBusinessSubType}
+                                                    onChange={(e) => setCustomLevel3Input(e.target.value)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter") {
+                                                            e.preventDefault();
+                                                            applyCustomLevel3();
+                                                        }
+                                                    }}
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    disabled={!selectedBusinessType || !selectedBusinessSubType || !customLevel3Input.trim()}
+                                                    onClick={applyCustomLevel3}
+                                                >
+                                                    使用
+                                                </Button>
+                                            </div>
+                                            {hasCustomLevel3 && (
+                                                <div className="text-xs text-slate-600">
+                                                    当前自定义三级分类：<span className="font-medium text-slate-900">{selectedBusinessLevel3}</span>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </CardContent>
                             </Card>
@@ -687,20 +830,6 @@ export default function NewOpportunityPage() {
                                                 <SelectItem value="proposal">{t("options.salesStage.proposal")}</SelectItem>
                                                 <SelectItem value="negotiation">{t("options.salesStage.negotiation")}</SelectItem>
                                                 <SelectItem value="contract">{t("options.salesStage.contract")}</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div>
-                                        <Label>{t("form.dealType")}</Label>
-                                        <Select
-                                            value={form.watch("dealType") || ""}
-                                            onValueChange={(v) => form.setValue("dealType", v)}
-                                        >
-                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectType")} /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="new">{t("options.dealType.new")}</SelectItem>
-                                                <SelectItem value="renewal">{t("options.dealType.renewal")}</SelectItem>
-                                                <SelectItem value="upsell">{t("options.dealType.upsell")}</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -741,18 +870,12 @@ export default function NewOpportunityPage() {
                                         </Select>
                                     </div>
                                     <div>
-                                        <Label>{t("form.deliveryModel")}</Label>
-                                        <Select
-                                            value={form.watch("deliveryModel") || ""}
-                                            onValueChange={(v) => form.setValue("deliveryModel", v)}
-                                        >
-                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectModel")} /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="onsite">{t("options.deliveryModel.onsite")}</SelectItem>
-                                                <SelectItem value="remote">{t("options.deliveryModel.remote")}</SelectItem>
-                                                <SelectItem value="hybrid">{t("options.deliveryModel.hybrid")}</SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                                        <Label>{t("form.businessType")}</Label>
+                                        <div className="h-10 px-3 rounded-md border bg-slate-50 text-sm flex items-center text-slate-700">
+                                            {getBusinessTypeLevel1Label(form.watch("businessType")) || "-"}
+                                            {form.watch("dealType") ? ` / ${form.watch("dealType")}` : ""}
+                                            {form.watch("deliveryModel") ? ` / ${form.watch("deliveryModel")}` : ""}
+                                        </div>
                                     </div>
                                     <div>
                                         <Label>{t("form.estimatedEffort")}</Label>
