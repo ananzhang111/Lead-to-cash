@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import OpenAI from 'openai';
-import * as pdfLib from 'pdf-parse';
 
 @Injectable()
 export class IngestionService {
     private readonly logger = new Logger(IngestionService.name);
     private openai: OpenAI;
+    private readonly disableLocalEmbeddings = process.env.DISABLE_LOCAL_EMBEDDINGS === 'true';
 
     constructor(private prisma: PrismaService) {
         // ... constructor remains same
@@ -16,6 +16,10 @@ export class IngestionService {
             this.openai = new OpenAI({ apiKey, baseURL });
         } else {
             this.logger.warn('OPENAI_API_KEY not found. Using MOCK Embeddings.');
+        }
+
+        if (this.disableLocalEmbeddings) {
+            this.logger.warn('DISABLE_LOCAL_EMBEDDINGS=true, local embedding pipeline is disabled in this runtime.');
         }
     }
 
@@ -39,6 +43,7 @@ export class IngestionService {
         const docTitle = title ? Buffer.from(title, 'latin1').toString('utf8') : originalName;
 
         if (file.mimetype === 'application/pdf') {
+            const pdfLib = await import('pdf-parse');
             // pdf-parse v2 usage: new PDFParse({ data: buffer })
             // Logic to get the class constructor:
             let PDFParseClass = (pdfLib as any).PDFParse;
@@ -131,6 +136,10 @@ export class IngestionService {
 
     // Embedding Generator (Local)
     public async getEmbedding(text: string): Promise<number[]> {
+        if (this.disableLocalEmbeddings) {
+            return this.generateMockEmbedding(text);
+        }
+
         try {
             const extractor = await this.getPipeline();
             // pooling: 'mean' and normalize: true are standard for sentence embeddings in this model
@@ -139,12 +148,29 @@ export class IngestionService {
         } catch (e) {
             this.logger.error(`Local Embedding failed: ${e.message}`);
             // Fallback to mock only if local model strictly fails (shouldn't happen often)
-            return this.generateMockEmbedding();
+            return this.generateMockEmbedding(text);
         }
     }
 
-    private generateMockEmbedding(dim = 384): number[] { // MiniLM output dim is 384 usually
-        // Generate random unit vector
-        return Array.from({ length: dim }, () => Math.random());
+    isLocalEmbeddingDisabled(): boolean {
+        return this.disableLocalEmbeddings;
+    }
+
+    private generateMockEmbedding(text = '', dim = 384): number[] {
+        let seed = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+            seed ^= text.charCodeAt(i);
+            seed = Math.imul(seed, 16777619);
+        }
+
+        const vector = Array.from({ length: dim }, () => {
+            seed = Math.imul(seed ^ (seed >>> 15), 2246822507);
+            seed = Math.imul(seed ^ (seed >>> 13), 3266489909);
+            seed ^= seed >>> 16;
+            return ((seed >>> 0) / 4294967295) * 2 - 1;
+        });
+
+        const norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
+        return vector.map(value => value / norm);
     }
 }

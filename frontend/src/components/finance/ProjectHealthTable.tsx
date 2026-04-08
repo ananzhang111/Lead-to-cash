@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import Link from 'next/link';
 
 interface ProjectHealth {
@@ -81,10 +80,11 @@ export function ProjectHealthTable({ projects }: ProjectHealthTableProps) {
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="w-[180px]">
-                                    <div className="flex flex-col gap-1">
+                                    <div className="flex flex-col gap-2">
                                         <div className="flex justify-between text-xs text-muted-foreground">
                                             <span className="text-blue-600 font-medium">开票: {Math.round((project.billedAmount / project.contractValue) * 100)}%</span>
                                             <span className="text-emerald-600 font-medium">回款: {Math.round((project.collectedAmount / project.contractValue) * 100)}%</span>
+                                            <span className="text-orange-600 font-medium">成本: {Math.round((project.totalCost / project.contractValue) * 100)}%</span>
                                         </div>
                                         <div className="h-2 w-full bg-secondary rounded-full overflow-hidden flex">
                                             {/* Collected Part (Green) */}
@@ -96,6 +96,12 @@ export function ProjectHealthTable({ projects }: ProjectHealthTableProps) {
                                             <div
                                                 className="h-full bg-blue-500"
                                                 style={{ width: `${Math.max(0, Math.min((project.billedAmount / project.contractValue) * 100, 100) - Math.min((project.collectedAmount / project.contractValue) * 100, 100))}%` }}
+                                            />
+                                        </div>
+                                        <div className="h-1.5 w-full bg-orange-100 rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-orange-500"
+                                                style={{ width: `${Math.min((project.totalCost / project.contractValue) * 100, 100)}%` }}
                                             />
                                         </div>
                                     </div>

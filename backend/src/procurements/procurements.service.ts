@@ -68,6 +68,9 @@ export class ProcurementsService {
         if (data.notificationDate && typeof data.notificationDate === 'string') {
             data.notificationDate = new Date(data.notificationDate);
         }
+        if (data.depositReturnDate && typeof data.depositReturnDate === 'string') {
+            data.depositReturnDate = new Date(data.depositReturnDate);
+        }
 
         // Create procurement
         const procurement = await this.prisma.procurement.create({
@@ -150,6 +153,9 @@ export class ProcurementsService {
         }
         if (data.notificationDate && typeof data.notificationDate === 'string') {
             data.notificationDate = new Date(data.notificationDate);
+        }
+        if (data.depositReturnDate && typeof data.depositReturnDate === 'string') {
+            data.depositReturnDate = new Date(data.depositReturnDate);
         }
 
         // Separate lineItems from other data

@@ -73,7 +73,7 @@ export default function SystemDesignPage() {
                   LTC 系统设计与项目推进总览
                 </h1>
                 <p className="max-w-3xl text-sm leading-7 text-slate-600">
-                  页面内容已同步你最新修改的 Excel。现在这页既展示系统设计主线，也沉淀每天推进的事项、上线准备、后续二开和局域网 / Docker 交付脉络。
+                  现在这页已经同步最近一轮真实进展：采购合同联动修复、AI 助手中文化、Docker 运行版本更新、LM Studio 本地模型接入，以及 GitLab / 数据库快照交付留痕。
                 </p>
               </div>
 
@@ -110,7 +110,7 @@ export default function SystemDesignPage() {
                 <Sparkles className="h-5 w-5 text-blue-600" />
                 系统设计优化建议
               </CardTitle>
-              <CardDescription>基于你最新计划表，当前页还值得继续加强的点。</CardDescription>
+              <CardDescription>基于当前已经落地的开发、部署和 AI 接入动作，下一步还值得继续补强的点。</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-3">
               {optimizationSuggestions.map((item) => (
@@ -128,7 +128,7 @@ export default function SystemDesignPage() {
                 <Activity className="h-5 w-5 text-blue-600" />
                 进度分布
               </CardTitle>
-              <CardDescription>把已完成、进行中、未开始拆开看，页面会更有管理感。</CardDescription>
+              <CardDescription>把最近一轮开发、部署、AI 接入和后续计划拆开看，页面会更有管理感。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -290,11 +290,11 @@ export default function SystemDesignPage() {
 
         <Card className="border-slate-200/80 bg-white/90 shadow-[0_20px_60px_-32px_rgba(15,23,42,0.32)]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-slate-950">
-              <FolderKanban className="h-5 w-5 text-blue-600" />
-              每日推进完整台账
-            </CardTitle>
-            <CardDescription>这里已补上你最新新增的系统设计侧栏任务、Docker 集成任务，以及上线后和二开阶段内容。</CardDescription>
+              <CardTitle className="flex items-center gap-2 text-slate-950">
+                <FolderKanban className="h-5 w-5 text-blue-600" />
+                每日推进完整台账
+              </CardTitle>
+            <CardDescription>这里已补上采购合同联动、AI 助手接入本地模型、Docker 运行版本同步和数据库快照分支提交等最新事项。</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto rounded-3xl border border-slate-200">

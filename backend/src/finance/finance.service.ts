@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
-import { InvoiceType, InvoiceStatus, MilestoneStatus, FundTransactionType, FundTransactionStatus } from '@prisma/client';
+import { InvoiceType, InvoiceStatus, MilestoneStatus, FundTransactionType, FundTransactionStatus, Prisma } from '@prisma/client';
 
 export interface ProjectHealthMetric {
     id: string;
@@ -20,6 +20,20 @@ export interface ProjectHealthMetric {
 @Injectable()
 export class FinanceService {
     constructor(private prisma: PrismaService) { }
+
+    private async generateNextPaymentNumber(prefix: string): Promise<string> {
+        const payments = await this.prisma.payment.findMany({
+            where: { paymentNumber: { startsWith: prefix } },
+            select: { paymentNumber: true },
+        });
+
+        const maxSequence = payments.reduce((max, payment) => {
+            const sequence = Number.parseInt(payment.paymentNumber.split('-')[2] ?? '0', 10);
+            return Number.isNaN(sequence) ? max : Math.max(max, sequence);
+        }, 0);
+
+        return `${prefix}${(maxSequence + 1).toString().padStart(5, '0')}`;
+    }
 
     /**
      * Generate invoice number in format: RM-YYYY-XXXXX
@@ -79,6 +93,9 @@ export class FinanceService {
             // Validate contract exists
             const contract = await this.prisma.contract.findUnique({
                 where: { id: dto.contractId },
+                include: {
+                    project: true,
+                },
             });
 
             if (!contract) {
@@ -147,7 +164,7 @@ export class FinanceService {
                             data: {
                                 invoiceNumber,
                                 contractId: dto.contractId,
-                                projectId: dto.projectId,
+                                projectId: dto.projectId || contract.project?.id,
                                 milestoneId: dto.milestoneId,
                                 invoiceDate: new Date(dto.invoiceDate),
                                 dueDate: new Date(dto.dueDate),
@@ -417,32 +434,38 @@ export class FinanceService {
         const year = new Date().getFullYear();
         const prefix = `PAY-${year}-`;
 
-        const lastPayment = await this.prisma.payment.findFirst({
-            where: { paymentNumber: { startsWith: prefix } },
-            orderBy: { paymentNumber: 'desc' },
-        });
+        let payment;
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            const paymentNumber = await this.generateNextPaymentNumber(prefix);
 
-        let sequence = 1;
-        if (lastPayment) {
-            const lastSeq = parseInt(lastPayment.paymentNumber.split('-')[2]);
-            sequence = lastSeq + 1;
+            try {
+                payment = await this.prisma.payment.create({
+                    data: {
+                        paymentNumber,
+                        invoiceId: dto.invoiceId,
+                        paymentDate: new Date(dto.paymentDate),
+                        amount: dto.amount,
+                        paymentMethod: dto.paymentMethod,
+                        bankName: dto.bankName,
+                        transactionRef: dto.transactionRef,
+                        remarks: dto.remarks,
+                    },
+                });
+                break;
+            } catch (error) {
+                if (
+                    error instanceof Prisma.PrismaClientKnownRequestError &&
+                    error.code === 'P2002'
+                ) {
+                    continue;
+                }
+                throw error;
+            }
         }
 
-        const paymentNumber = `${prefix}${sequence.toString().padStart(5, '0')}`;
-
-        // Create payment
-        const payment = await this.prisma.payment.create({
-            data: {
-                paymentNumber,
-                invoiceId: dto.invoiceId,
-                paymentDate: new Date(dto.paymentDate),
-                amount: dto.amount,
-                paymentMethod: dto.paymentMethod,
-                bankName: dto.bankName,
-                transactionRef: dto.transactionRef,
-                remarks: dto.remarks,
-            },
-        });
+        if (!payment) {
+            throw new BadRequestException('Failed to generate a unique payment number');
+        }
 
         // Calculate total payments for this invoice
         const totalPayments = await this.prisma.payment.aggregate({

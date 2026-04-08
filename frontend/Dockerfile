@@ -9,6 +9,7 @@ ENV BACKEND_URL=$BACKEND_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 
 COPY package*.json ./
+RUN rm -rf node_modules package-lock.json
 RUN npm install --legacy-peer-deps
 
 COPY . .

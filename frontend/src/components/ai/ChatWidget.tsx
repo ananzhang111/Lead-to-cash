@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Bot, User } from "lucide-react";
+import { MessageCircle, X, Send, Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
@@ -11,13 +11,24 @@ import { api } from "@/lib/api";
 type Message = {
     role: "user" | "assistant";
     content: string;
+    sources?: string[];
 };
+
+const SUGGESTED_QUESTIONS = [
+    "如何新建销售合同？",
+    "如何从销售合同发起采购合同？",
+    "怎么上传知识库文档？",
+    "如何查看开票和回款进度？",
+];
 
 export function ChatWidget() {
     const [isOpen, setIsOpen] = useState(false);
     const [isMaximized, setIsMaximized] = useState(false);
     const [messages, setMessages] = useState<Message[]>([
-        { role: "assistant", content: "Hi! How can I help you with the Lead-to-Cash system today?" }
+        {
+            role: "assistant",
+            content: "你好，我可以先回答 Lead-to-Cash 系统里的基础问题，比如合同、采购、项目、财务和知识库使用。你也可以点击下面的常见问题快速开始。"
+        }
     ]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
@@ -29,19 +40,26 @@ export function ChatWidget() {
         }
     }, [messages]);
 
-    const handleSend = async () => {
-        if (!input.trim()) return;
+    const handleSend = async (question = input) => {
+        if (!question.trim()) return;
 
-        const userMsg = input;
+        const userMsg = question.trim();
         setInput("");
         setMessages(prev => [...prev, { role: "user", content: userMsg }]);
         setLoading(true);
 
         try {
             const res = await api.post("/ai/chat", { question: userMsg });
-            setMessages(prev => [...prev, { role: "assistant", content: res.answer }]);
+            setMessages(prev => [...prev, {
+                role: "assistant",
+                content: res.answer,
+                sources: Array.isArray(res.sources) ? res.sources : [],
+            }]);
         } catch (error) {
-            setMessages(prev => [...prev, { role: "assistant", content: "Sorry, I encountered an error. Please try again." }]);
+            setMessages(prev => [...prev, {
+                role: "assistant",
+                content: "暂时无法连接到 AI 服务。你可以稍后重试，或者先问我合同、采购、项目、财务、知识库相关的基础问题。"
+            }]);
         } finally {
             setLoading(false);
         }
@@ -66,7 +84,7 @@ export function ChatWidget() {
                     <CardHeader className="bg-blue-600 text-white p-4 rounded-t-lg flex flex-row justify-between items-center shrink-0">
                         <div className="flex items-center gap-2">
                             <Bot className="h-6 w-6" />
-                            <span className="font-semibold text-lg">AI Assistant</span>
+                            <span className="font-semibold text-lg">智能助手</span>
                         </div>
                         <div className="flex items-center gap-1">
                             <Button
@@ -94,6 +112,21 @@ export function ChatWidget() {
 
                     <CardContent className="flex-1 p-4 overflow-y-auto bg-slate-50" ref={scrollRef}>
                         <div className="space-y-6">
+                            {messages.length === 1 && (
+                                <div className="flex flex-wrap gap-2">
+                                    {SUGGESTED_QUESTIONS.map((question) => (
+                                        <button
+                                            key={question}
+                                            type="button"
+                                            className="rounded-full border border-blue-200 bg-white px-3 py-2 text-sm text-blue-700 transition hover:bg-blue-50"
+                                            onClick={() => handleSend(question)}
+                                            disabled={loading}
+                                        >
+                                            {question}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                             {messages.map((msg, idx) => (
                                 <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                                     <div className={`max-w-[85%] rounded-lg p-4 text-base leading-relaxed shadow-sm ${msg.role === "user"
@@ -101,6 +134,11 @@ export function ChatWidget() {
                                         : "bg-white border border-slate-200 text-slate-800 rounded-bl-none"
                                         }`}>
                                         {msg.content}
+                                        {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
+                                            <div className="mt-3 border-t border-slate-200 pt-3 text-xs text-slate-500">
+                                                参考文档：{msg.sources.join("、")}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -122,7 +160,7 @@ export function ChatWidget() {
                             onSubmit={(e) => { e.preventDefault(); handleSend(); }}
                         >
                             <Input
-                                placeholder="Ask a question..."
+                                placeholder="请输入问题，例如：如何新建采购合同？"
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 disabled={loading}

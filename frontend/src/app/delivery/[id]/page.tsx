@@ -25,12 +25,6 @@ export default function ProjectDetailPage() {
     const [loading, setLoading] = useState(true);
     const [users, setUsers] = useState<any[]>([]);
 
-    // Helper for profit margin
-    const calculateProfitMargin = (revenue: number, cost: number) => {
-        if (!revenue || revenue === 0) return 0;
-        return Number((((revenue - cost) / revenue) * 100).toFixed(1));
-    };
-
     // UI Logic
     const [isEditing, setIsEditing] = useState(false);
     const [editData, setEditData] = useState<any>({});
@@ -342,8 +336,10 @@ export default function ProjectDetailPage() {
 
     if (loading || !project) return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
 
+    const contract = project.contract ?? null;
+
     // Financial calculations
-    const contractValue = Number(project.contract.wonPrice || project.contract.totalContractValue);
+    const contractValue = Number(contract?.wonPrice || contract?.totalContractValue || 0);
 
     // Use editData if editing to ensure reactive updates in UI
     const currentLaborCost = Number((isEditing ? editData.laborCost : project.laborCost) || 0);
@@ -363,10 +359,16 @@ export default function ProjectDetailPage() {
     const calculatedEmergencySupport = contractValue * emergencySupportRate;
     const currentEmergencySupport = Number((isEditing ? editData.emergencySupportCost : project.emergencySupportCost) || 0);
 
-    const transactionTotal = project.fundTransactions?.filter((tx: any) => tx.status !== 'ARCHIVED').reduce((sum: number, tx: any) => sum + Number(tx.totalAmount), 0) || 0;
+    const activeTransactions = project.fundTransactions?.filter((tx: any) => tx.status !== 'ARCHIVED') || [];
+    const transactionTotal = activeTransactions.reduce((sum: number, tx: any) => sum + Number(tx.totalAmount), 0);
+    const totalIncome = activeTransactions.reduce(
+        (sum: number, tx: any) =>
+            sum + (tx.collections?.reduce((collectionSum: number, collection: any) => collectionSum + Number(collection.amount), 0) || 0),
+        0
+    );
     const totalCost = currentLaborCost + currentOutsourceCost + currentTravelCost + currentThirdPartyCost + currentSoftwareCost + currentOtherWeight + currentEmergencySupport + transactionTotal;
-    const netProfit = contractValue - totalCost;
-    const profitMargin = contractValue > 0 ? (netProfit / contractValue) * 100 : 0;
+    const netProfit = totalIncome - totalCost;
+    const profitMargin = totalIncome > 0 ? (netProfit / totalIncome) * 100 : 0;
 
 
     return (
@@ -386,16 +388,16 @@ export default function ProjectDetailPage() {
             <div className="flex justify-between items-start">
                 <div className="space-y-1">
                     <h1 className="text-3xl font-bold flex items-center gap-3">
-                        {project.contract.opportunity?.title || project.contract.scope || 'Untitled Project'}
+                        {contract?.opportunity?.title || contract?.scope || 'Untitled Project'}
                         <Badge variant="outline">{t(`project.status.${project.status.toLowerCase()}`)}</Badge>
                         {project.isDelayed && <Badge variant="destructive" className="animate-pulse">{t("project.fields.isDelayed")}</Badge>}
                     </h1>
                     <p className="text-slate-500">
-                        {project.contract.contractNumber}
-                        {project.contract.opportunity?.customer?.companyName
-                            ? ` - ${project.contract.opportunity.customer.companyName}`
-                            : project.contract.vendor?.name
-                                ? ` - ${project.contract.vendor.name}`
+                        {contract?.contractNumber || '未关联合同'}
+                        {contract?.opportunity?.customer?.companyName
+                            ? ` - ${contract.opportunity.customer.companyName}`
+                            : contract?.vendor?.name
+                                ? ` - ${contract.vendor.name}`
                                 : ''}
                     </p>
                 </div>
@@ -564,9 +566,9 @@ export default function ProjectDetailPage() {
                                     <CardTitle className="text-sm font-medium text-slate-400">{t('project.financialOps.cards.netProfit')}</CardTitle>
                                 </CardHeader>
                                 <CardContent>
-                                    <div className="text-3xl font-bold">¥{(contractValue - totalCost).toLocaleString()}</div>
-                                    <div className={`text-sm mt-1 font-medium ${calculateProfitMargin(contractValue, totalCost) >= 20 ? 'text-green-400' : 'text-orange-400'}`}>
-                                        {calculateProfitMargin(contractValue, totalCost)}% {t('project.financialOps.cards.margin')}
+                                    <div className="text-3xl font-bold">¥{netProfit.toLocaleString()}</div>
+                                    <div className={`text-sm mt-1 font-medium ${profitMargin >= 20 ? 'text-green-400' : 'text-orange-400'}`}>
+                                        {profitMargin.toFixed(1)}% {t('project.financialOps.cards.margin')}
                                     </div>
                                 </CardContent>
                             </Card>
@@ -576,7 +578,7 @@ export default function ProjectDetailPage() {
                                 </CardHeader>
                                 <CardContent>
                                     <div className="text-2xl font-bold text-green-600">
-                                        ¥{project.fundTransactions?.reduce((sum: number, tx: any) => sum + (tx.collections?.reduce((cSum: number, c: any) => cSum + Number(c.amount), 0) || 0), 0).toLocaleString()}
+                                        ¥{totalIncome.toLocaleString()}
                                     </div>
                                     <div className="text-xs text-slate-500 mt-1">
                                         {t('project.financialOps.cards.totalIncomeDesc')} ¥{contractValue.toLocaleString()}
@@ -625,7 +627,7 @@ export default function ProjectDetailPage() {
                                         <div className="text-right">
                                             <div className="text-sm text-green-700 font-semibold">{t("project.financialOps.income.collectionProgress")}</div>
                                             <div className="text-2xl font-bold text-green-800">
-                                                {Math.round((project.fundTransactions?.reduce((sum: number, tx: any) => sum + (tx.collections?.reduce((cSum: number, c: any) => cSum + Number(c.amount), 0) || 0), 0) / (contractValue || 1)) * 100)}%
+                                                {Math.round((totalIncome / (contractValue || 1)) * 100)}%
                                             </div>
                                         </div>
                                     </div>
@@ -642,7 +644,7 @@ export default function ProjectDetailPage() {
                                         </div>
 
                                         {/* 2. Collections List */}
-                                        {project.fundTransactions?.map((tx: any) => (
+                                        {activeTransactions.map((tx: any) => (
                                             tx.collections?.map((c: any) => (
                                                 <div key={c.id} className="p-4 flex justify-between items-center hover:bg-slate-50">
                                                     <div>
@@ -980,7 +982,7 @@ export default function ProjectDetailPage() {
                                     <TrendingUp className="h-5 w-5 text-blue-600" />
                                     {t("project.billing.milestoneTitle")}
                                 </CardTitle>
-                                <CardDescription>{t("project.billing.milestoneDesc")} ({project.contract.contractNumber})</CardDescription>
+                                <CardDescription>{t("project.billing.milestoneDesc")} ({contract?.contractNumber || '未关联合同'})</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <div className="rounded-md border">
@@ -995,7 +997,7 @@ export default function ProjectDetailPage() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {project.contract.milestones?.map((m: any) => (
+                                            {contract?.milestones?.map((m: any) => (
                                                 <tr key={m.id} className="border-b last:border-0 hover:bg-slate-50/50">
                                                     <td className="p-3 font-medium">{m.name}</td>
                                                     <td className="p-3">¥{Number(m.amount).toLocaleString()}</td>
@@ -1045,7 +1047,7 @@ export default function ProjectDetailPage() {
                                                     </td>
                                                 </tr>
                                             ))}
-                                            {(!project.contract.milestones || project.contract.milestones.length === 0) && (
+                                            {(!contract?.milestones || contract.milestones.length === 0) && (
                                                 <tr><td colSpan={5} className="p-8 text-center text-slate-400">{t("project.billing.noMilestones")}</td></tr>
                                             )}
                                         </tbody>
@@ -1085,7 +1087,7 @@ export default function ProjectDetailPage() {
                                                     <td className="p-3">
                                                         <Badge variant={inv.status === 'Paid' ? 'default' : 'outline'}>{inv.status}</Badge>
                                                     </td>
-                                                    <td className="p-3 text-slate-500">{project.contract.milestones?.find((m: any) => m.id === inv.milestoneId)?.name || '-'}</td>
+                                                    <td className="p-3 text-slate-500">{contract?.milestones?.find((m: any) => m.id === inv.milestoneId)?.name || '-'}</td>
                                                 </tr>
                                             ))}
                                             {(!project.invoices || project.invoices.length === 0) && (

@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsEnum, IsDateString } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsEnum, IsDateString, IsBoolean } from 'class-validator';
 
 export enum ProcurementType {
     DirectQuote = 'DirectQuote',
@@ -38,6 +38,18 @@ export class CreateProcurementDto {
     @IsOptional()
     @IsNumber()
     depositAmount?: number;
+
+    @IsOptional()
+    @IsBoolean()
+    depositReturned?: boolean;
+
+    @IsOptional()
+    @IsDateString()
+    depositReturnDate?: string;
+
+    @IsOptional()
+    @IsNumber()
+    depositReturnAmount?: number;
 
     @IsOptional()
     @IsString()

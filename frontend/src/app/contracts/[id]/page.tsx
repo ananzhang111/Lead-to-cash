@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -66,6 +66,8 @@ interface Contract {
         title: string;
         customer: { companyName: string };
     };
+    vendorId?: string | null;
+    vendor?: { id: string; name: string } | null;
     signingCustomerId?: string | null;
     signingCustomer?: { id: string; companyName: string } | null;
     endCustomer?: { id: string; companyName: string } | null;
@@ -87,12 +89,16 @@ export default function ContractDetailPage() {
     const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
     const [users, setUsers] = useState<any[]>([]);
     const [customers, setCustomers] = useState<any[]>([]);
+    const [vendors, setVendors] = useState<any[]>([]);
+    const [signingCustomerSearch, setSigningCustomerSearch] = useState('');
+    const [signingCustomerSelectOpen, setSigningCustomerSelectOpen] = useState(false);
     const [drafterInput, setDrafterInput] = useState('');
     const [paymentTerms, setPaymentTerms] = useState<string>(''); // Added based on instruction's useEffect
     const [documents, setDocuments] = useState<any[]>([]); // Added based on instruction's useEffect
     const [milestones, setMilestones] = useState<any[]>([]); // Added based on instruction's useEffect
     const [selectedDocStage, setSelectedDocStage] = useState<string>(''); // Selected document stage
     const [isUpdatingSigningCustomer, setIsUpdatingSigningCustomer] = useState(false);
+    const [isUpdatingProcurementVendor, setIsUpdatingProcurementVendor] = useState(false);
 
     // Edit State
     const [isEditing, setIsEditing] = useState(false);
@@ -102,6 +108,7 @@ export default function ContractDetailPage() {
     const [newMilestone, setNewMilestone] = useState<any>({ name: '', amount: '', dueDate: '' });
     const [milestoneFilter, setMilestoneFilter] = useState('All');
     const [showMilestoneInput, setShowMilestoneInput] = useState(false);
+    const signingCustomerDropdownRef = useRef<HTMLDivElement | null>(null);
 
     const id = params.id as string;
 
@@ -111,6 +118,7 @@ export default function ContractDetailPage() {
             fetchPaymentAccounts();
             fetchUsers();
             fetchCustomers();
+            fetchVendors();
         }
     }, [id]);
 
@@ -122,6 +130,29 @@ export default function ContractDetailPage() {
             setMilestones(contract.milestones || []);
         }
     }, [contract]);
+
+    useEffect(() => {
+        if (!contract || (contract as any).contractType !== 'PROCUREMENT') return;
+        const inheritedVendor = (contract as any).relatedSalesContract?.opportunity?.vendors?.[0];
+        if (!inheritedVendor?.id) return;
+        if (contract.vendorId === inheritedVendor.id || contract.vendor?.id === inheritedVendor.id) return;
+        if (isUpdatingProcurementVendor) return;
+        handleProcurementVendorChange(inheritedVendor.id, true);
+    }, [contract, isUpdatingProcurementVendor]);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                signingCustomerDropdownRef.current &&
+                !signingCustomerDropdownRef.current.contains(event.target as Node)
+            ) {
+                setSigningCustomerSelectOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     const fetchPaymentAccounts = async () => {
         try {
@@ -147,6 +178,15 @@ export default function ContractDetailPage() {
             setCustomers(data);
         } catch (error) {
             console.error('Failed to fetch customers:', error);
+        }
+    };
+
+    const fetchVendors = async () => {
+        try {
+            const data = await api.get('/vendors');
+            setVendors(data);
+        } catch (error) {
+            console.error('Failed to fetch vendors:', error);
         }
     };
 
@@ -206,6 +246,26 @@ export default function ContractDetailPage() {
         }
     };
 
+    const handleProcurementVendorChange = async (value: string, silent = false) => {
+        setIsUpdatingProcurementVendor(true);
+        try {
+            await api.patch(`/contracts/${id}`, {
+                vendorId: value === 'none' ? null : value,
+            });
+            if (!silent) {
+                toast.success('关联厂商已更新');
+            }
+            fetchContract();
+        } catch (error: any) {
+            console.error(error);
+            if (!silent) {
+                toast.error(error?.message || '更新关联厂商失败');
+            }
+        } finally {
+            setIsUpdatingProcurementVendor(false);
+        }
+    };
+
     const handleGlobalSave = async () => {
         setIsSaving(true);
         try {
@@ -254,6 +314,9 @@ export default function ContractDetailPage() {
                 specialTerms: editData.specialTerms,
                 drafterId: matchedUser?.id || null,
                 signingCustomerId: editData.signingCustomerId || null,
+                vendorId: (contract as any).contractType === 'PROCUREMENT'
+                    ? ((editData as any).vendorId || null)
+                    : undefined,
                 // Risk Assessment
                 riskAssessment: riskText
             };
@@ -372,11 +435,106 @@ export default function ContractDetailPage() {
 
     const status = contract.status;
     const isDraft = status === 'Draft';
+    const isProcurementContract = (contract as any).contractType === 'PROCUREMENT';
+    const inheritedProcurementVendor = (contract as any).relatedSalesContract?.opportunity?.vendors?.[0] || null;
+    const procurementVendorName =
+        contract.vendor?.name
+        || inheritedProcurementVendor?.name
+        || contract.vendorName
+        || '-';
     const signingCustomerName =
         contract.signingCustomer?.companyName
         || contract.opportunity?.customer?.companyName
         || (contract as any).relatedSalesContract?.opportunity?.customer?.companyName
         || '-';
+    const filteredSigningCustomers = customers.filter((customer: any) =>
+        customer.companyName?.toLowerCase().includes(signingCustomerSearch.toLowerCase().trim()),
+    );
+
+    const renderSigningCustomerDropdown = ({
+        value,
+        onSelect,
+        disabled = false,
+    }: {
+        value: string;
+        onSelect: (value: string) => void;
+        disabled?: boolean;
+    }) => {
+        const selectedCustomer = customers.find((customer: any) => customer.id === value);
+        const displayLabel = value === 'none'
+            ? '未设置'
+            : selectedCustomer?.companyName || signingCustomerName || '未设置';
+
+        return (
+            <div className="relative max-w-md" ref={signingCustomerDropdownRef}>
+                <button
+                    type="button"
+                    className="flex h-9 w-full items-center justify-between rounded-md border bg-white px-3 py-2 text-left text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={() => {
+                        if (disabled) return;
+                        setSigningCustomerSelectOpen((prev) => {
+                            const next = !prev;
+                            if (!next) {
+                                setSigningCustomerSearch('');
+                            }
+                            return next;
+                        });
+                    }}
+                    disabled={disabled}
+                >
+                    <span className={value === 'none' ? 'text-slate-400' : 'text-slate-900'}>
+                        {displayLabel}
+                    </span>
+                    <span className="text-slate-400">⌄</span>
+                </button>
+
+                {signingCustomerSelectOpen && (
+                    <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-[360px] overflow-hidden rounded-md border bg-white shadow-lg">
+                        <div className="border-b bg-white p-2">
+                            <Input
+                                value={signingCustomerSearch}
+                                onChange={(e) => setSigningCustomerSearch(e.target.value)}
+                                placeholder="搜索已有客户"
+                                className="h-9 w-full"
+                                autoFocus
+                            />
+                        </div>
+                        <div className="max-h-72 overflow-y-auto py-1">
+                            <button
+                                type="button"
+                                className="flex w-full items-center px-3 py-2 text-left text-sm hover:bg-slate-50"
+                                onClick={() => {
+                                    onSelect('none');
+                                    setSigningCustomerSelectOpen(false);
+                                    setSigningCustomerSearch('');
+                                }}
+                            >
+                                未设置
+                            </button>
+                            {filteredSigningCustomers.map((customer: any) => (
+                                <button
+                                    key={customer.id}
+                                    type="button"
+                                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50"
+                                    onClick={() => {
+                                        onSelect(customer.id);
+                                        setSigningCustomerSelectOpen(false);
+                                        setSigningCustomerSearch('');
+                                    }}
+                                >
+                                    <span>{customer.companyName}</span>
+                                    {value === customer.id && <span className="text-slate-400">✓</span>}
+                                </button>
+                            ))}
+                            {filteredSigningCustomers.length === 0 && (
+                                <div className="px-3 py-2 text-sm text-slate-500">未找到匹配客户</div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    };
     // Workflow: Draft -> CustomerReview -> InternalReview -> CustomerSeal -> InternalSeal -> Signed
 
 
@@ -484,29 +642,52 @@ export default function ContractDetailPage() {
                                                 />
                                             </div>
                                             <div className="col-span-2">
-                                                <Label className="text-sm text-slate-500">签约客户</Label>
+                                                <Label className="text-sm text-slate-500">
+                                                    {isProcurementContract ? '关联厂商' : '签约客户'}
+                                                </Label>
                                                 <div className="mt-2">
-                                                    <Select
-                                                        value={editData.signingCustomerId || 'none'}
-                                                        onValueChange={(value) =>
-                                                            setEditData({
-                                                                ...editData,
-                                                                signingCustomerId: value === 'none' ? '' : value,
-                                                            })
-                                                        }
-                                                    >
-                                                        <SelectTrigger>
-                                                            <SelectValue placeholder="选择签约客户" />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="none">未设置</SelectItem>
-                                                            {customers.map((customer: any) => (
-                                                                <SelectItem key={customer.id} value={customer.id}>
-                                                                    {customer.companyName}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
+                                                    {isProcurementContract ? (
+                                                        <>
+                                                            <Select
+                                                                value={(editData as any).vendorId || inheritedProcurementVendor?.id || 'none'}
+                                                                onValueChange={(value) =>
+                                                                    setEditData({
+                                                                        ...editData,
+                                                                        vendorId: value === 'none' ? '' : value,
+                                                                    } as Partial<Contract>)
+                                                                }
+                                                            >
+                                                                <SelectTrigger>
+                                                                    <SelectValue placeholder="选择关联厂商" />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="none">未设置</SelectItem>
+                                                                    {vendors.map((vendor: any) => (
+                                                                        <SelectItem key={vendor.id} value={vendor.id}>
+                                                                            {vendor.name}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            <div className="mt-2 text-xs text-slate-500">
+                                                                当前：{procurementVendorName}
+                                                                {inheritedProcurementVendor?.name ? (
+                                                                    <span className="ml-2 text-blue-600">
+                                                                        已从关联合同商机继承：{inheritedProcurementVendor.name}
+                                                                    </span>
+                                                                ) : null}
+                                                            </div>
+                                                        </>
+                                                    ) : (
+                                                        renderSigningCustomerDropdown({
+                                                            value: editData.signingCustomerId || 'none',
+                                                            onSelect: (value) =>
+                                                                setEditData({
+                                                                    ...editData,
+                                                                    signingCustomerId: value === 'none' ? '' : value,
+                                                                }),
+                                                        })
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
@@ -1024,28 +1205,52 @@ export default function ContractDetailPage() {
                                                 </div>
                                             )}
                                             <div className="col-span-2">
-                                                <Label>签约客户</Label>
+                                                <Label>{isProcurementContract ? '关联厂商' : '签约客户'}</Label>
                                                 <div className="mt-2 max-w-md">
-                                                    <Select
-                                                        value={contract.signingCustomerId || 'none'}
-                                                        onValueChange={handleSigningCustomerChange}
-                                                        disabled={isUpdatingSigningCustomer}
-                                                    >
-                                                        <SelectTrigger>
-                                                            <SelectValue placeholder="选择签约客户" />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="none">未设置</SelectItem>
-                                                            {customers.map((customer: any) => (
-                                                                <SelectItem key={customer.id} value={customer.id}>
-                                                                    {customer.companyName}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                    <div className="mt-2 text-xs text-slate-500">
-                                                        当前：{signingCustomerName}
-                                                    </div>
+                                                    {isProcurementContract ? (
+                                                        <>
+                                                            <Select
+                                                                value={contract.vendorId || inheritedProcurementVendor?.id || 'none'}
+                                                                onValueChange={handleProcurementVendorChange}
+                                                                disabled={isUpdatingProcurementVendor}
+                                                            >
+                                                                <SelectTrigger>
+                                                                    <SelectValue placeholder="选择关联厂商" />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    <SelectItem value="none">未设置</SelectItem>
+                                                                    {vendors.map((vendor: any) => (
+                                                                        <SelectItem key={vendor.id} value={vendor.id}>
+                                                                            {vendor.name}
+                                                                        </SelectItem>
+                                                                    ))}
+                                                                </SelectContent>
+                                                            </Select>
+                                                            <div className="mt-2 text-xs text-slate-500">
+                                                                当前：{procurementVendorName}
+                                                            </div>
+                                                            {inheritedProcurementVendor?.name ? (
+                                                                <div className="mt-1 text-xs text-blue-600">
+                                                                    已自动同步关联合同商机厂商：{inheritedProcurementVendor.name}
+                                                                </div>
+                                                            ) : (
+                                                                <div className="mt-1 text-xs text-slate-500">
+                                                                    该销售合同对应商机暂无厂商可同步
+                                                                </div>
+                                                            )}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            {renderSigningCustomerDropdown({
+                                                                value: contract.signingCustomerId || 'none',
+                                                                onSelect: handleSigningCustomerChange,
+                                                                disabled: isUpdatingSigningCustomer,
+                                                            })}
+                                                            <div className="mt-2 text-xs text-slate-500">
+                                                                当前：{signingCustomerName}
+                                                            </div>
+                                                        </>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>

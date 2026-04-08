@@ -7,7 +7,7 @@ import {
     PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend,
     BarChart, Bar, XAxis, YAxis, CartesianGrid
 } from "recharts";
-import { DollarSign, FileText, CheckCircle, Users } from "lucide-react";
+import { FileText, CheckCircle, Users } from "lucide-react";
 
 interface ContractAnalyticsProps {
     contracts: any[];
@@ -117,7 +117,7 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
                 <Card className="bg-white border-slate-200 col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                         <CardTitle className="text-sm font-medium text-slate-500">{t("contract.analytics.totalValue")}</CardTitle>
-                        <DollarSign className="h-4 w-4 text-slate-400" />
+                        <span className="text-sm font-semibold text-slate-400">￥</span>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatCurrency(metrics.totalValue)}</div>
@@ -169,7 +169,7 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
                 <Card className="bg-white border-slate-200 col-span-1">
                     <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
                         <CardTitle className="text-sm font-medium text-slate-500">待收账款</CardTitle>
-                        <DollarSign className="h-4 w-4 text-orange-500" />
+                        <span className="text-sm font-semibold text-orange-500">￥</span>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-orange-600">{formatCurrency(metrics.totalOutstanding > 0 ? metrics.totalOutstanding : 0)}</div>
@@ -196,7 +196,7 @@ export function ContractAnalytics({ contracts, onFilterChange, activeFilters }: 
                                     outerRadius={80}
                                     paddingAngle={5}
                                     dataKey="value"
-                                    onClick={(data) => onFilterChange('status', activeFilters.value === data.name ? null : data.name)}
+                                    onClick={(data) => onFilterChange('status', activeFilters.value === data.name ? null : (data.name ?? null))}
                                     className="cursor-pointer"
                                 >
                                     {charts.statusData.map((entry, index) => (
