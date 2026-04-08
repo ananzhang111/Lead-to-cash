@@ -198,7 +198,10 @@ export class ContractsService {
         return this.prisma.contract.findMany({
             include: {
                 opportunity: {
-                    include: { customer: true }
+                    include: {
+                        customer: true,
+                        vendors: true,
+                    }
                 },
                 vendor: true,  // For procurement contracts
                 signingCustomer: true,
@@ -234,7 +237,12 @@ export class ContractsService {
         return this.prisma.contract.findUnique({
             where: { id },
             include: {
-                opportunity: { include: { customer: true } },
+                opportunity: {
+                    include: {
+                        customer: true,
+                        vendors: true,
+                    }
+                },
                 vendor: true,  // For procurement contracts
                 signingCustomer: true,
                 endCustomer: true,  // For procurement contracts
@@ -243,6 +251,7 @@ export class ContractsService {
                         opportunity: {
                             include: {
                                 customer: true,
+                                vendors: true,
                             },
                         },
                     },
@@ -561,6 +570,7 @@ export class ContractsService {
                         opportunity: {
                             include: {
                                 customer: true,
+                                vendors: true,
                             },
                         },
                     },

@@ -12,7 +12,7 @@ import {
     ResponsiveContainer,
     Cell
 } from 'recharts';
-import { Loader2, DollarSign, Briefcase, TrendingUp } from 'lucide-react';
+import { Loader2, Briefcase, TrendingUp } from 'lucide-react';
 import { CustomerMap } from '@/components/dashboard/CustomerMap';
 
 interface DashboardStats {
@@ -74,7 +74,7 @@ export default function DashboardPage() {
                         <CardTitle className="text-sm font-medium text-slate-500">
                             Total Contract Value
                         </CardTitle>
-                        <DollarSign className="h-4 w-4 text-slate-400" />
+                        <span className="text-sm font-semibold text-slate-400">￥</span>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">

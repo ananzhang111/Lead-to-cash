@@ -153,6 +153,15 @@ export default function InvoiceDetailPage() {
         }
     };
 
+    const handleDownloadPdf = () => {
+        if (invoice?.filePath) {
+            window.open(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/${invoice.filePath}`, '_blank');
+            return;
+        }
+
+        toast.error('暂无可下载的PDF或电子回单');
+    };
+
     const getStatusBadge = (status: string) => {
         const variants: any = {
             Draft: 'secondary',
@@ -242,7 +251,7 @@ export default function InvoiceDetailPage() {
                             作废发票
                         </Button>
                     )}
-                    <Button variant="outline" size="sm">
+                    <Button variant="outline" size="sm" onClick={handleDownloadPdf}>
                         <Download className="h-4 w-4 mr-2" />
                         下载PDF
                     </Button>

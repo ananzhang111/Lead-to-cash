@@ -46,6 +46,9 @@ interface Contract {
     endCustomer?: {
         companyName: string;
     };
+    signingCustomer?: {
+        companyName: string;
+    };
     vendor?: {
         name: string;
     };
@@ -318,8 +321,11 @@ export default function ContractsPage() {
                                 </TableHead>
                                 <TableHead>
                                     <Button variant="ghost" onClick={() => handleSort('customer')} className="hover:bg-transparent px-0 font-semibold text-slate-500">
-                                        {t("table.client")} <ArrowUpDown className="ml-2 h-4 w-4" />
+                                        最终客户 <ArrowUpDown className="ml-2 h-4 w-4" />
                                     </Button>
+                                </TableHead>
+                                <TableHead>
+                                    <span className="font-semibold text-slate-500">签约客户</span>
                                 </TableHead>
                                 <TableHead>
                                     <Button variant="ghost" onClick={() => handleSort('title')} className="hover:bg-transparent px-0 font-semibold text-slate-500">
@@ -342,7 +348,7 @@ export default function ContractsPage() {
                         <TableBody>
                             {sortedContracts.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="h-24 text-center text-slate-500">{t("contract.noContracts")}</TableCell>
+                                    <TableCell colSpan={8} className="h-24 text-center text-slate-500">{t("contract.noContracts")}</TableCell>
                                 </TableRow>
                             ) : (
                                 (viewMode === 'tree' ? buildContractTree(sortedContracts) : sortedContracts.map(c => ({ contract: c, children: [] }))).map((item: { contract: Contract; children: Contract[] }) => {
@@ -403,6 +409,16 @@ export default function ContractsPage() {
                                                     : (c.endCustomer?.companyName
                                                         || c.relatedSalesContract?.opportunity?.customer?.companyName
                                                         || c.vendor?.name
+                                                        || 'N/A')
+                                                }
+                                            </TableCell>
+                                            <TableCell className="font-medium text-slate-900">
+                                                {(c.contractType || 'SALES') === 'SALES'
+                                                    ? (c.signingCustomer?.companyName
+                                                        || c.opportunity?.customer?.companyName
+                                                        || 'N/A')
+                                                    : (c.vendor?.name
+                                                        || c.signingCustomer?.companyName
                                                         || 'N/A')
                                                 }
                                             </TableCell>

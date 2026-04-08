@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useState, useEffect } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, DollarSign, AlertCircle, Clock, FileText, Briefcase } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, Clock, FileText, Briefcase } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
 import Link from "next/link";
 // import { NewLeadDialog } from "@/components/NewLeadDialog";
@@ -144,7 +144,7 @@ export default function Home() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">{t("dashboard.cashInBank")}</CardTitle>
-              <DollarSign className="h-4 w-4 text-emerald-600" />
+              <span className="text-sm font-semibold text-emerald-600">￥</span>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-emerald-600">{formatCurrency(kpiData.totalCashIn)}</div>

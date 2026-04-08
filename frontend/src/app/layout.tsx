@@ -24,7 +24,7 @@ export default function RootLayout({
             <AppLayout>
               {children}
             </AppLayout>
-            <Toaster />
+            <Toaster duration={8000} />
           </I18nProvider>
         </AuthProvider>
       </body>

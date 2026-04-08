@@ -4,6 +4,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -122,14 +123,17 @@ export default function NewFundTransaction() {
             });
 
             if (res.ok) {
-                router.push('/finance/funds');
+                toast.success('资金交易创建成功', { duration: 10000 });
+                setTimeout(() => {
+                    router.push('/finance/funds');
+                }, 1200);
             } else {
                 const errorData = await res.json().catch(() => ({}));
-                alert(`创建交易失败: ${errorData.message || res.statusText}`);
+                toast.error(`创建交易失败: ${errorData.message || res.statusText}`, { duration: 10000 });
             }
         } catch (e) {
             console.error(e);
-            alert('创建交易出错 (Network/Client Error)');
+            toast.error('创建交易出错 (Network/Client Error)', { duration: 10000 });
         }
     };
 

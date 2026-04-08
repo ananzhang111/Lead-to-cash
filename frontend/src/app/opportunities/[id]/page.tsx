@@ -15,6 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/I18nContext";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import {
+    BUSINESS_TYPE_CATEGORIES,
+    getBusinessTypeLevel2Options,
+    getBusinessTypeLevel3Options,
+} from "@/lib/opportunity-business-categories";
 
 interface Opportunity {
     id: string;
@@ -119,11 +124,32 @@ interface Procurement {
     }>;
     bidLocation: string | null;
     depositAmount: number | null;
+    depositReturned: boolean;
+    depositReturnDate: string | null;
+    depositReturnAmount: number | null;
     notes: string | null;
     resultNote?: string;
     tasks: BiddingTask[];
     documents: ProcurementDocument[];
 }
+
+const normalizeNullableNumber = (value: unknown): number | null => {
+    if (value === null || value === undefined || value === "") return null;
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? null : parsed;
+};
+
+const normalizeProcurement = (proc: any): Procurement => ({
+    ...proc,
+    customerBudget: normalizeNullableNumber(proc.customerBudget),
+    ourQuote: normalizeNullableNumber(proc.ourQuote),
+    wonPrice: normalizeNullableNumber(proc.wonPrice) ?? undefined,
+    tenderFee: normalizeNullableNumber(proc.tenderFee) ?? undefined,
+    agencyFee: normalizeNullableNumber(proc.agencyFee) ?? undefined,
+    printingFee: normalizeNullableNumber(proc.printingFee) ?? undefined,
+    depositAmount: normalizeNullableNumber(proc.depositAmount),
+    depositReturnAmount: normalizeNullableNumber(proc.depositReturnAmount),
+});
 
 const SOURCE_OPTIONS = [
     { value: "referral", label: "客户推荐" },
@@ -131,8 +157,6 @@ const SOURCE_OPTIONS = [
     { value: "bidding_website", label: "招投标网站" },
     { value: "partner", label: "合作伙伴" },
 ] as const;
-
-const BASE_DEAL_TYPE_VALUES = ["new", "renewal", "upsell", "OUTSOURCING"] as const;
 
 export default function OpportunityDetailPage() {
     const { t } = useI18n();
@@ -183,18 +207,19 @@ export default function OpportunityDetailPage() {
     const [users, setUsers] = useState<any[]>([]);
     const [allVendors, setAllVendors] = useState<any[]>([]);
     const [customers, setCustomers] = useState<any[]>([]);
+    const [customLevel3Input, setCustomLevel3Input] = useState("");
+    const [customLevel3OptionsMap, setCustomLevel3OptionsMap] = useState<Record<string, string[]>>({});
 
     const opportunityId = params.id as string;
-    const baseDealTypeOptions = [
-        { value: "new", label: t("options.dealType.new") },
-        { value: "renewal", label: t("options.dealType.renewal") },
-        { value: "upsell", label: t("options.dealType.upsell") },
-        { value: "OUTSOURCING", label: t("options.businessType.OUTSOURCING") },
-    ];
-
-    const dealTypeOptions = form.dealType && !BASE_DEAL_TYPE_VALUES.includes(form.dealType as typeof BASE_DEAL_TYPE_VALUES[number])
-        ? [...baseDealTypeOptions, { value: form.dealType, label: form.dealType }]
-        : baseDealTypeOptions;
+    const selectedBusinessType = form.businessType;
+    const selectedBusinessSubType = form.dealType;
+    const selectedBusinessLevel3 = form.deliveryModel;
+    const level3GroupKey = `${selectedBusinessType || ""}::${selectedBusinessSubType || ""}`;
+    const level2Options = getBusinessTypeLevel2Options(selectedBusinessType);
+    const baseLevel3Options = getBusinessTypeLevel3Options(selectedBusinessType, selectedBusinessSubType);
+    const customLevel3Options = customLevel3OptionsMap[level3GroupKey] ?? [];
+    const level3Options = [...baseLevel3Options, ...customLevel3Options.filter((option) => !baseLevel3Options.includes(option))];
+    const hasCustomLevel3 = !!selectedBusinessLevel3 && !level3Options.includes(selectedBusinessLevel3);
 
     const sourceLabelMap: Record<string, string> = {
         referral: "客户推荐",
@@ -205,10 +230,6 @@ export default function OpportunityDetailPage() {
         cold_call: "主动拓展",
         event: "展会/活动",
     };
-
-    const dealTypeLabelMap: Record<string, string> = Object.fromEntries(
-        baseDealTypeOptions.map((option) => [option.value, option.label]),
-    );
 
     const businessTypeLabelMap: Record<string, string> = {
         PROJECT_DEVELOPMENT: t("options.businessType.PROJECT_DEVELOPMENT"),
@@ -233,6 +254,47 @@ export default function OpportunityDetailPage() {
         }
     }, [opportunityId]);
 
+    const applyCustomLevel3 = () => {
+        const value = customLevel3Input.trim();
+        if (!value || !selectedBusinessType || !selectedBusinessSubType) return;
+        setCustomLevel3OptionsMap((prev) => {
+            const current = prev[level3GroupKey] ?? [];
+            if (current.includes(value)) {
+                return prev;
+            }
+            return {
+                ...prev,
+                [level3GroupKey]: [...current, value],
+            };
+        });
+        setForm((prev) => ({ ...prev, deliveryModel: value }));
+        setCustomLevel3Input("");
+    };
+
+    const clearLevel3Selection = () => {
+        if (!selectedBusinessLevel3) return;
+
+        if (customLevel3Options.includes(selectedBusinessLevel3)) {
+            setCustomLevel3OptionsMap((prev) => {
+                const current = prev[level3GroupKey] ?? [];
+                const next = current.filter((option) => option !== selectedBusinessLevel3);
+
+                if (next.length === 0) {
+                    const updated = { ...prev };
+                    delete updated[level3GroupKey];
+                    return updated;
+                }
+
+                return {
+                    ...prev,
+                    [level3GroupKey]: next,
+                };
+            });
+        }
+
+        setForm((prev) => ({ ...prev, deliveryModel: "" }));
+    };
+
 
 
     const fetchUsers = async () => {
@@ -247,7 +309,7 @@ export default function OpportunityDetailPage() {
     const fetchProcurements = async () => {
         try {
             const data = await api.get(`/procurements?opportunityId=${opportunityId}`);
-            setProcurements(data);
+            setProcurements(data.map(normalizeProcurement));
         } catch (error) {
             console.error("Failed to fetch procurements", error);
         }
@@ -487,12 +549,23 @@ export default function OpportunityDetailPage() {
     };
 
     const handleUpdateProcurement = async (id: string, data: any) => {
+        const normalizedData = {
+            ...data,
+            ...(data.depositReturnDate instanceof Date
+                ? { depositReturnDate: data.depositReturnDate.toISOString() }
+                : {}),
+        };
+
         setProcurements((prev) =>
-            prev.map((proc) => (proc.id === id ? { ...proc, ...data } : proc))
+            prev.map((proc) => (proc.id === id ? { ...proc, ...normalizedData } : proc))
         );
 
         try {
-            await api.patch(`/procurements/${id}`, data);
+            const updatedProcurement = await api.patch(`/procurements/${id}`, data);
+
+            setProcurements((prev) =>
+                prev.map((proc) => (proc.id === id ? normalizeProcurement({ ...proc, ...updatedProcurement }) : proc))
+            );
             
             // If procurement status changed to Won or Lost, update opportunity status
             if (data.status) {
@@ -513,8 +586,6 @@ export default function OpportunityDetailPage() {
                     await fetchOpportunity();
                 }
             }
-            
-            fetchProcurements();
         } catch (error) {
             console.error("Failed to update procurement", error);
             fetchProcurements();
@@ -840,46 +911,15 @@ export default function OpportunityDetailPage() {
                         <Card>
                             <CardHeader>
                                 <CardTitle>{t("form.sections.opportunity")}</CardTitle>
-                                <CardDescription>项目和财务基本信息</CardDescription>
+                                <CardDescription>{t("form.sectionDesc.opportunity")}</CardDescription>
                             </CardHeader>
                             <CardContent className="grid grid-cols-2 gap-4">
                                 <div className="col-span-2">
                                     <Label>{t("form.projectName")} *</Label>
                                     {isEditing ? (
-                                        <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                                        <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder={t("form.placeholder.projectName")} />
                                     ) : (
                                         <div className="p-2 bg-slate-50 rounded border">{opportunity.title}</div>
-                                    )}
-                                </div>
-                                <div>
-                                    <Label>状态</Label>
-                                    {isEditing ? (
-                                        <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-                                            <SelectTrigger><SelectValue /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="New">{t("options.status.New")}</SelectItem>
-                                                <SelectItem value="Proposal">{t("options.status.Proposal")}</SelectItem>
-                                                <SelectItem value="Negotiation">{t("options.status.Negotiation")}</SelectItem>
-                                                <SelectItem value="Bidding">{t("options.status.Bidding")}</SelectItem>
-                                                <SelectItem value="Comparison">{t("options.status.Comparison")}</SelectItem>
-                                                <SelectItem value="SingleSource">{t("options.status.SingleSource")}</SelectItem>
-                                                <SelectItem value="Sourcing">{t("options.status.Sourcing")}</SelectItem>
-                                                <SelectItem value="Won">{t("options.status.Won")}</SelectItem>
-                                                <SelectItem value="Lost">{t("options.status.Lost")}</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">{t(`options.status.${opportunity.status}`) || opportunity.status}</div>
-                                    )}
-                                </div>
-                                <div>
-                                    <Label>{t("form.closeDate")}</Label>
-                                    {isEditing ? (
-                                        <Input type="date" value={form.expectedCloseDate} onChange={(e) => setForm({ ...form, expectedCloseDate: e.target.value })} />
-                                    ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">
-                                            {opportunity.expectedCloseDate ? new Date(opportunity.expectedCloseDate).toLocaleDateString() : '-'}
-                                        </div>
                                     )}
                                 </div>
                                 <div>
@@ -887,15 +927,13 @@ export default function OpportunityDetailPage() {
                                     {isEditing ? (
                                         <Input type="number" value={form.estimatedValue} onChange={(e) => setForm({ ...form, estimatedValue: Number(e.target.value) })} />
                                     ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">
-                                            ¥{(opportunity.estimatedValue || 0).toLocaleString()}
-                                        </div>
+                                        <div className="p-2 bg-slate-50 rounded border">¥{(opportunity.estimatedValue || 0).toLocaleString()}</div>
                                     )}
                                 </div>
                                 <div>
                                     <Label>{t("form.probability")}</Label>
                                     {isEditing ? (
-                                        <Input type="number" value={form.probability} onChange={(e) => setForm({ ...form, probability: Number(e.target.value) })} />
+                                        <Input type="number" min="0" max="100" value={form.probability} onChange={(e) => setForm({ ...form, probability: Number(e.target.value) })} />
                                     ) : (
                                         <div className="p-2 bg-slate-50 rounded border">{opportunity.probability || 0}%</div>
                                     )}
@@ -912,66 +950,118 @@ export default function OpportunityDetailPage() {
                                             </SelectContent>
                                         </Select>
                                     ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">{(() => {
-                                            if (!opportunity.sourceId) return '-';
-                                            return sourceLabelMap[opportunity.sourceId] || opportunity.sourceId;
-                                        })()}</div>
+                                        <div className="p-2 bg-slate-50 rounded border">{opportunity.sourceId ? (sourceLabelMap[opportunity.sourceId] || opportunity.sourceId) : '-'}</div>
                                     )}
                                 </div>
                                 <div>
-                                    <Label>最终客户</Label>
+                                    <Label>{t("form.closeDate")}</Label>
                                     {isEditing ? (
-                                        <Select value={opportunity.endCustomer?.id || "none"} onValueChange={handleEndCustomerUpdate}>
-                                            <SelectTrigger><SelectValue placeholder="选择最终客户" /></SelectTrigger>
+                                        <Input type="date" value={form.expectedCloseDate} onChange={(e) => setForm({ ...form, expectedCloseDate: e.target.value })} />
+                                    ) : (
+                                        <div className="p-2 bg-slate-50 rounded border">
+                                            {opportunity.expectedCloseDate ? new Date(opportunity.expectedCloseDate).toLocaleDateString() : '-'}
+                                        </div>
+                                    )}
+                                </div>
+                                <div>
+                                    <Label>业务一级分类</Label>
+                                    {isEditing ? (
+                                        <Select
+                                            value={form.businessType || ""}
+                                            onValueChange={(v) => {
+                                                setForm({ ...form, businessType: v, dealType: "", deliveryModel: "" });
+                                                setCustomLevel3Input("");
+                                            }}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="选择一级分类" /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="none">无</SelectItem>
-                                                {customers.map((customer) => (
-                                                    <SelectItem key={customer.id} value={customer.id}>
-                                                        {customer.companyName}
-                                                    </SelectItem>
+                                                {Object.entries(BUSINESS_TYPE_CATEGORIES).map(([value, item]) => (
+                                                    <SelectItem key={value} value={value}>{item.label}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
                                     ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">{opportunity.endCustomer?.companyName || '-'}</div>
+                                        <div className="p-2 bg-slate-50 rounded border">{businessTypeLabelMap[opportunity.businessType] || opportunity.businessType || '-'}</div>
                                     )}
                                 </div>
                                 <div>
-                                    <Label>业务类型</Label>
+                                    <Label>业务二级分类</Label>
                                     {isEditing ? (
-                                        <Select value={form.businessType || undefined} onValueChange={(v) => setForm({ ...form, businessType: v })}>
-                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectBusinessType")} /></SelectTrigger>
+                                        <Select
+                                            value={form.dealType || ""}
+                                            onValueChange={(v) => {
+                                                setForm({ ...form, dealType: v, deliveryModel: "" });
+                                                setCustomLevel3Input("");
+                                            }}
+                                            disabled={!selectedBusinessType}
+                                        >
+                                            <SelectTrigger><SelectValue placeholder="选择二级分类" /></SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value="PROJECT_DEVELOPMENT">{t("options.businessType.PROJECT_DEVELOPMENT")}</SelectItem>
-                                                <SelectItem value="OUTSOURCING">{t("options.businessType.OUTSOURCING")}</SelectItem>
-                                                <SelectItem value="PRODUCT_SALES">{t("options.businessType.PRODUCT_SALES")}</SelectItem>
-                                                <SelectItem value="CONSULTING">{t("options.businessType.CONSULTING")}</SelectItem>
-                                                <SelectItem value="OTHER">{t("options.businessType.OTHER")}</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">{(() => {
-                                            if (!opportunity.businessType) return '-';
-                                            return businessTypeLabelMap[opportunity.businessType] || opportunity.businessType;
-                                        })()}</div>
-                                    )}
-                                </div>
-                                <div>
-                                    <Label>{t("form.dealType")}</Label>
-                                    {isEditing ? (
-                                        <Select value={form.dealType || ""} onValueChange={(v) => setForm({ ...form, dealType: v })}>
-                                            <SelectTrigger><SelectValue placeholder={t("form.placeholder.selectType")} /></SelectTrigger>
-                                            <SelectContent>
-                                                {dealTypeOptions.map((option) => (
-                                                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                                                {level2Options.map((option) => (
+                                                    <SelectItem key={option} value={option}>{option}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
                                     ) : (
-                                        <div className="p-2 bg-slate-50 rounded border">{(() => {
-                                            if (!opportunity.dealType) return '-';
-                                            return dealTypeLabelMap[opportunity.dealType] || opportunity.dealType;
-                                        })()}</div>
+                                        <div className="p-2 bg-slate-50 rounded border">{opportunity.dealType || '-'}</div>
+                                    )}
+                                </div>
+                                <div className="col-span-2">
+                                    <Label>业务三级分类</Label>
+                                    {isEditing ? (
+                                        <div className="space-y-2">
+                                            <div className="flex gap-2">
+                                                <Select
+                                                    value={selectedBusinessLevel3 || ""}
+                                                    onValueChange={(v) => setForm({ ...form, deliveryModel: v })}
+                                                    disabled={!selectedBusinessType || !selectedBusinessSubType}
+                                                >
+                                                    <SelectTrigger className="flex-1"><SelectValue placeholder="选择三级分类" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {hasCustomLevel3 && (
+                                                            <SelectItem value={selectedBusinessLevel3}>{selectedBusinessLevel3}</SelectItem>
+                                                        )}
+                                                        {level3Options.map((option) => (
+                                                            <SelectItem key={option} value={option}>{option}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    onClick={clearLevel3Selection}
+                                                    disabled={!selectedBusinessLevel3}
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3">
+                                                <div className="mb-2 text-xs text-slate-500">没有合适项时，可直接输入自定义三级分类</div>
+                                                <div className="flex gap-2">
+                                                    <Input
+                                                        value={customLevel3Input}
+                                                        placeholder="输入自定义三级分类"
+                                                        disabled={!selectedBusinessType || !selectedBusinessSubType}
+                                                        onChange={(e) => setCustomLevel3Input(e.target.value)}
+                                                    />
+                                                    <Button
+                                                        type="button"
+                                                        onClick={applyCustomLevel3}
+                                                        disabled={!selectedBusinessType || !selectedBusinessSubType || !customLevel3Input.trim()}
+                                                    >
+                                                        使用
+                                                    </Button>
+                                                </div>
+                                                {hasCustomLevel3 && (
+                                                    <div className="mt-2 text-xs text-slate-500">
+                                                        当前自定义三级分类：<span className="font-medium text-slate-900">{selectedBusinessLevel3}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="p-2 bg-slate-50 rounded border">{opportunity.deliveryModel || '-'}</div>
                                     )}
                                 </div>
                             </CardContent>
@@ -1480,7 +1570,7 @@ export default function OpportunityDetailPage() {
 
                                                     <div className="mb-6 p-4 bg-slate-50/50 rounded-lg border border-slate-100">
                                                         <h4 className="text-sm font-medium text-slate-700 mb-3">保证金</h4>
-                                                        <div className="grid grid-cols-2 gap-4">
+                                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                             <div className="space-y-1">
                                                                 <span className="text-slate-500 block text-xs">是否需要保证金</span>
                                                                 <Select
@@ -1515,37 +1605,63 @@ export default function OpportunityDetailPage() {
                                                                     />
                                                                 </div>
                                                             </div>
+                                                            <div className="space-y-1">
+                                                                <span className="text-slate-500 block text-xs">是否退回</span>
+                                                                <select
+                                                                    className="h-8 w-full rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-300"
+                                                                    value={proc.depositReturned ? "yes" : "no"}
+                                                                    onChange={(e) => {
+                                                                        const value = e.target.value;
+                                                                        if (value === "yes") {
+                                                                            handleUpdateProcurement(proc.id, {
+                                                                                depositReturned: true,
+                                                                                depositReturnDate: proc.depositReturnDate,
+                                                                                depositReturnAmount: Number(proc.depositReturnAmount ?? proc.depositAmount ?? 0),
+                                                                            });
+                                                                        } else {
+                                                                            handleUpdateProcurement(proc.id, {
+                                                                                depositReturned: false,
+                                                                                depositReturnDate: null,
+                                                                                depositReturnAmount: null,
+                                                                            });
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <option value="no">否</option>
+                                                                    <option value="yes">是</option>
+                                                                </select>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <span className="text-slate-500 block text-xs">退回日期</span>
+                                                                <Input
+                                                                    type="date"
+                                                                    className="h-8 bg-white"
+                                                                    disabled={!proc.depositReturned}
+                                                                    value={proc.depositReturnDate ? new Date(proc.depositReturnDate).toISOString().split('T')[0] : ''}
+                                                                    onChange={(e) => handleUpdateProcurement(proc.id, { depositReturnDate: e.target.value ? new Date(e.target.value) : null })}
+                                                                />
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <span className="text-slate-500 block text-xs">退回金额</span>
+                                                                <div className="relative">
+                                                                    <span className="absolute left-2 top-2 text-xs text-slate-400">¥</span>
+                                                                    <Input
+                                                                        type="number"
+                                                                        className="h-8 pl-5 bg-white"
+                                                                        value={proc.depositReturnAmount ?? proc.depositAmount ?? 0}
+                                                                        disabled={!proc.depositReturned}
+                                                                        onChange={(e) => handleUpdateProcurement(proc.id, { depositReturnAmount: Number(e.target.value) })}
+                                                                    />
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
 
                                                     <div className="space-y-6">
-                                                        {/* Tasks Section */}
-                                                        <div>
-                                                            <h4 className="text-sm font-medium text-slate-700 mb-3">材料清单</h4>
-                                                            <div className="space-y-2">
-                                                                {proc.tasks?.map((task: any) => (
-                                                                    <div key={task.id} className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded">
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            checked={task.isCompleted}
-                                                                            onChange={() => handleToggleTask(task.id, task.isCompleted)}
-                                                                            className="rounded border-slate-300"
-                                                                        />
-                                                                        <span className={task.isCompleted ? "text-slate-400 line-through text-sm" : "text-sm"}>
-                                                                            {task.name}
-                                                                        </span>
-                                                                        <Badge variant="outline" className="text-xs ml-auto">
-                                                                            {task.category}
-                                                                        </Badge>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-
                                                         {/* Documents Section */}
                                                         <div>
                                                             <div className="flex items-center justify-between mb-3">
-                                                                <div className="text-sm font-medium text-slate-700">附件文件</div>
+                                                                <div className="text-sm font-medium text-slate-700">投标文件</div>
                                                                 <label className="cursor-pointer flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700">
                                                                     <Upload className="h-4 w-4" />
                                                                     <span>上传</span>
@@ -1588,7 +1704,7 @@ export default function OpportunityDetailPage() {
                                                                                 <button
                                                                                     onClick={() => handleDeleteDocument(doc.id)}
                                                                                     className="text-slate-400 hover:text-red-500 transition-colors"
-                                                                                    title="删除附件"
+                                                                                    title="删除投标文件"
                                                                                 >
                                                                                     <Trash className="h-4 w-4" />
                                                                                 </button>
@@ -1597,7 +1713,7 @@ export default function OpportunityDetailPage() {
                                                                     ))}
                                                                 </div>
                                                             ) : (
-                                                                <div className="text-center py-4 text-slate-400 text-sm">暂无附件</div>
+                                                                <div className="text-center py-4 text-slate-400 text-sm">暂无投标文件</div>
                                                             )}
                                                         </div>
 

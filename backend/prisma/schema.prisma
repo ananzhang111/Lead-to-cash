@@ -328,6 +328,9 @@ model Procurement {
   notificationDate    DateTime? @map("notification_date")   // 通知日期/开标日期
   bidLocation         String?  @map("bid_location")       // 开标地点
   depositAmount       Decimal? @map("deposit_amount")     // 投标保证金
+  depositReturned     Boolean  @default(false) @map("deposit_returned") // 保证金是否退回
+  depositReturnDate   DateTime? @map("deposit_return_date") // 保证金退回日期
+  depositReturnAmount Decimal? @map("deposit_return_amount") // 保证金退回金额
   notes               String?                             // 备注
   resultNote          String?  @map("result_note")        // 结果说明
   wonPrice            Decimal? @map("won_price")          // 中标金额 (实际)

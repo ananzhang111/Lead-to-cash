@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import OpenAI from 'openai';
-import * as pdfLib from 'pdf-parse';
 
 @Injectable()
 export class IngestionService {
@@ -44,6 +43,7 @@ export class IngestionService {
         const docTitle = title ? Buffer.from(title, 'latin1').toString('utf8') : originalName;
 
         if (file.mimetype === 'application/pdf') {
+            const pdfLib = await import('pdf-parse');
             // pdf-parse v2 usage: new PDFParse({ data: buffer })
             // Logic to get the class constructor:
             let PDFParseClass = (pdfLib as any).PDFParse;

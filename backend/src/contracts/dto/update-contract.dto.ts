@@ -5,6 +5,10 @@ import { ContractStatus } from '@prisma/client';
 
 export class UpdateContractDto extends PartialType(CreateContractDto) {
     @IsOptional()
+    @IsString()
+    vendorId?: string;
+
+    @IsOptional()
     @IsEnum(ContractStatus)
     status?: ContractStatus;
 

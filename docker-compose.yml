@@ -28,9 +28,23 @@ services:
     environment:
       - BACKEND_URL=http://backend:3001
       - NEXT_PUBLIC_API_URL=http://${LAN_IP}:3003
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/package.json:/app/package.json
+      - ./frontend/package-lock.json:/app/package-lock.json
+      - ./frontend/next.config.ts:/app/next.config.ts
+      - ./frontend/postcss.config.mjs:/app/postcss.config.mjs
+      - ./frontend/tsconfig.json:/app/tsconfig.json
+      - ./frontend/components.json:/app/components.json
+      - ./frontend/next-env.d.ts:/app/next-env.d.ts
+      - ./frontend/eslint.config.mjs:/app/eslint.config.mjs
+      - frontend_next_cache:/app/.next
+    command: npm run dev
     depends_on:
       - backend
     restart: always
 
 volumes:
   backend_data:
+  frontend_next_cache:

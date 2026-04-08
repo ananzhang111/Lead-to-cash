@@ -336,8 +336,10 @@ export default function ProjectDetailPage() {
 
     if (loading || !project) return <div className="flex justify-center p-8"><Loader2 className="animate-spin" /></div>;
 
+    const contract = project.contract ?? null;
+
     // Financial calculations
-    const contractValue = Number(project.contract.wonPrice || project.contract.totalContractValue);
+    const contractValue = Number(contract?.wonPrice || contract?.totalContractValue || 0);
 
     // Use editData if editing to ensure reactive updates in UI
     const currentLaborCost = Number((isEditing ? editData.laborCost : project.laborCost) || 0);
@@ -386,16 +388,16 @@ export default function ProjectDetailPage() {
             <div className="flex justify-between items-start">
                 <div className="space-y-1">
                     <h1 className="text-3xl font-bold flex items-center gap-3">
-                        {project.contract.opportunity?.title || project.contract.scope || 'Untitled Project'}
+                        {contract?.opportunity?.title || contract?.scope || 'Untitled Project'}
                         <Badge variant="outline">{t(`project.status.${project.status.toLowerCase()}`)}</Badge>
                         {project.isDelayed && <Badge variant="destructive" className="animate-pulse">{t("project.fields.isDelayed")}</Badge>}
                     </h1>
                     <p className="text-slate-500">
-                        {project.contract.contractNumber}
-                        {project.contract.opportunity?.customer?.companyName
-                            ? ` - ${project.contract.opportunity.customer.companyName}`
-                            : project.contract.vendor?.name
-                                ? ` - ${project.contract.vendor.name}`
+                        {contract?.contractNumber || '未关联合同'}
+                        {contract?.opportunity?.customer?.companyName
+                            ? ` - ${contract.opportunity.customer.companyName}`
+                            : contract?.vendor?.name
+                                ? ` - ${contract.vendor.name}`
                                 : ''}
                     </p>
                 </div>
@@ -980,7 +982,7 @@ export default function ProjectDetailPage() {
                                     <TrendingUp className="h-5 w-5 text-blue-600" />
                                     {t("project.billing.milestoneTitle")}
                                 </CardTitle>
-                                <CardDescription>{t("project.billing.milestoneDesc")} ({project.contract.contractNumber})</CardDescription>
+                                <CardDescription>{t("project.billing.milestoneDesc")} ({contract?.contractNumber || '未关联合同'})</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <div className="rounded-md border">
@@ -995,7 +997,7 @@ export default function ProjectDetailPage() {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {project.contract.milestones?.map((m: any) => (
+                                            {contract?.milestones?.map((m: any) => (
                                                 <tr key={m.id} className="border-b last:border-0 hover:bg-slate-50/50">
                                                     <td className="p-3 font-medium">{m.name}</td>
                                                     <td className="p-3">¥{Number(m.amount).toLocaleString()}</td>
@@ -1045,7 +1047,7 @@ export default function ProjectDetailPage() {
                                                     </td>
                                                 </tr>
                                             ))}
-                                            {(!project.contract.milestones || project.contract.milestones.length === 0) && (
+                                            {(!contract?.milestones || contract.milestones.length === 0) && (
                                                 <tr><td colSpan={5} className="p-8 text-center text-slate-400">{t("project.billing.noMilestones")}</td></tr>
                                             )}
                                         </tbody>
@@ -1085,7 +1087,7 @@ export default function ProjectDetailPage() {
                                                     <td className="p-3">
                                                         <Badge variant={inv.status === 'Paid' ? 'default' : 'outline'}>{inv.status}</Badge>
                                                     </td>
-                                                    <td className="p-3 text-slate-500">{project.contract.milestones?.find((m: any) => m.id === inv.milestoneId)?.name || '-'}</td>
+                                                    <td className="p-3 text-slate-500">{contract?.milestones?.find((m: any) => m.id === inv.milestoneId)?.name || '-'}</td>
                                                 </tr>
                                             ))}
                                             {(!project.invoices || project.invoices.length === 0) && (

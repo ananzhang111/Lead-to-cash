@@ -26,7 +26,7 @@ export default function NewProcurementContractPage() {
 
     const [formData, setFormData] = useState({
         vendorId: '',
-        relatedSalesContractId: salesContractIdFromUrl || undefined,
+        relatedSalesContractId: salesContractIdFromUrl || 'none',
         endCustomerId: undefined as string | undefined,  // 最终客户
         totalContractValue: '',
         startDate: '',
@@ -44,6 +44,17 @@ export default function NewProcurementContractPage() {
     const selectedRelatedSalesContract = salesContracts.find(
         (contract: any) => contract.id === formData.relatedSalesContractId
     );
+
+    const getPrimaryVendorId = (contract: any) => {
+        return contract?.opportunity?.vendors?.[0]?.id || '';
+    };
+    const inheritedVendorId = selectedRelatedSalesContract ? getPrimaryVendorId(selectedRelatedSalesContract) : '';
+
+    const selectedVendor = vendors.find((vendor: any) => vendor.id === formData.vendorId);
+    const inheritedVendorName =
+        selectedVendor?.name ||
+        selectedRelatedSalesContract?.opportunity?.vendors?.[0]?.name ||
+        '';
 
     useEffect(() => {
         fetchVendors();
@@ -67,9 +78,30 @@ export default function NewProcurementContractPage() {
                 ...prev,
                 relatedSalesContractId: salesContractIdFromUrl,
                 endCustomerId: selectedContract.opportunity?.customer?.id || prev.endCustomerId,
+                vendorId: getPrimaryVendorId(selectedContract) || prev.vendorId,
             };
         });
     }, [salesContractIdFromUrl, salesContracts]);
+
+    useEffect(() => {
+        if (!selectedRelatedSalesContract || formData.relatedSalesContractId === 'none') {
+            return;
+        }
+
+        const inheritedVendorId = getPrimaryVendorId(selectedRelatedSalesContract);
+        if (!inheritedVendorId) {
+            return;
+        }
+
+        if (formData.vendorId === inheritedVendorId) {
+            return;
+        }
+
+        setFormData(prev => ({
+            ...prev,
+            vendorId: inheritedVendorId,
+        }));
+    }, [selectedRelatedSalesContract, formData.relatedSalesContractId, formData.vendorId]);
 
     useEffect(() => {
         if (!salesContractIdFromUrl) {
@@ -99,6 +131,7 @@ export default function NewProcurementContractPage() {
                     ...prev,
                     relatedSalesContractId: contract.id,
                     endCustomerId: contract.opportunity?.customer?.id || prev.endCustomerId,
+                    vendorId: getPrimaryVendorId(contract) || prev.vendorId,
                 }));
             } catch (error) {
                 console.error('Failed to fetch selected sales contract', error);
@@ -141,16 +174,25 @@ export default function NewProcurementContractPage() {
         setFormData(prev => ({ ...prev, [field]: value }));
 
         // Auto-inherit customer from related sales contract
-        if (field === 'relatedSalesContractId' && value) {
+        if (field === 'relatedSalesContractId' && value && value !== 'none') {
             const selectedContract = salesContracts.find((c: any) => c.id === value);
-            if (selectedContract?.opportunity?.customer?.id) {
+            if (selectedContract?.opportunity?.customer?.id || getPrimaryVendorId(selectedContract)) {
                 setFormData(prev => ({
                     ...prev,
                     [field]: value,
-                    endCustomerId: selectedContract.opportunity.customer.id
+                    endCustomerId: selectedContract?.opportunity?.customer?.id || prev.endCustomerId,
+                    vendorId: getPrimaryVendorId(selectedContract) || prev.vendorId,
                 }));
                 return;
             }
+        }
+
+        if (field === 'relatedSalesContractId' && value === 'none') {
+            setFormData(prev => ({
+                ...prev,
+                relatedSalesContractId: value,
+            }));
+            return;
         }
     };
 
@@ -162,7 +204,7 @@ export default function NewProcurementContractPage() {
             const payload = {
                 ...formData,
                 totalContractValue: parseFloat(formData.totalContractValue),
-                relatedSalesContractId: formData.relatedSalesContractId || undefined,
+                relatedSalesContractId: formData.relatedSalesContractId === 'none' ? undefined : (formData.relatedSalesContractId || undefined),
                 endCustomerId: formData.endCustomerId === 'none' ? undefined : (formData.endCustomerId || undefined),
             };
 
@@ -197,18 +239,30 @@ export default function NewProcurementContractPage() {
                         {/* Vendor Selection */}
                         <div className="grid gap-2">
                             <Label htmlFor="vendorId">{getLabel("vendor.vendor", "供应商")} *</Label>
-                            <Select value={formData.vendorId} onValueChange={(value) => handleChange('vendorId', value)} required>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={getLabel("vendor.selectVendor", "选择供应商")} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {vendors.map(vendor => (
-                                        <SelectItem key={vendor.id} value={vendor.id}>
-                                            {vendor.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <select
+                                id="vendorId"
+                                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-300"
+                                value={formData.vendorId}
+                                onChange={(e) => handleChange('vendorId', e.target.value)}
+                                required
+                            >
+                                <option value="">{getLabel("vendor.selectVendor", "选择供应商")}</option>
+                                {vendors.map((vendor) => (
+                                    <option key={vendor.id} value={vendor.id}>
+                                        {vendor.name}
+                                    </option>
+                                ))}
+                            </select>
+                            {formData.relatedSalesContractId && formData.relatedSalesContractId !== 'none' && inheritedVendorName && (
+                                <p className="text-xs text-slate-500">
+                                    已从关联合同对应商机继承厂商：{inheritedVendorName}
+                                </p>
+                            )}
+                            {formData.relatedSalesContractId && formData.relatedSalesContractId !== 'none' && inheritedVendorId && formData.vendorId === inheritedVendorId && (
+                                <p className="text-xs text-emerald-600">
+                                    当前已自动选中该商机厂商
+                                </p>
+                            )}
                         </div>
 
                         {/* Related Sales Contract (Optional) */}
@@ -217,15 +271,12 @@ export default function NewProcurementContractPage() {
                                 {getLabel("contract.relatedSalesContract", "关联销售合同")} ({getLabel("common.optional", "可选")})
                                 <span className="text-sm text-slate-500 ml-2">{getLabel("contract.forSubcontracting", "用于分包")}</span>
                             </Label>
-                            <Select value={formData.relatedSalesContractId || ''} onValueChange={(value) => handleChange('relatedSalesContractId', value)}>
+                            <Select value={formData.relatedSalesContractId || 'none'} onValueChange={(value) => handleChange('relatedSalesContractId', value)}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder={getLabel("common.none", "无")}>
-                                        {selectedRelatedSalesContract
-                                            ? `${selectedRelatedSalesContract.contractNumber} - ${selectedRelatedSalesContract.opportunity?.customer?.companyName || ''}`
-                                            : undefined}
-                                    </SelectValue>
+                                    <SelectValue placeholder={getLabel("common.none", "无")} />
                                 </SelectTrigger>
                                 <SelectContent>
+                                    <SelectItem value="none">{getLabel("common.none", "无")}</SelectItem>
                                     {salesContracts.map(contract => (
                                         <SelectItem key={contract.id} value={contract.id}>
                                             {contract.contractNumber} - {contract.opportunity?.customer?.companyName}
@@ -239,14 +290,14 @@ export default function NewProcurementContractPage() {
                         <div className="grid gap-2">
                             <Label htmlFor="endCustomerId">
                                 {getLabel("contract.endCustomer", "最终客户")}
-                                {formData.relatedSalesContractId && (
+                                {formData.relatedSalesContractId && formData.relatedSalesContractId !== 'none' && (
                                     <span className="text-xs text-blue-600 ml-2">(已从关联合同继承)</span>
                                 )}
                             </Label>
                             <Select
                                 value={formData.endCustomerId || ''}
                                 onValueChange={(value) => handleChange('endCustomerId', value)}
-                                disabled={!!formData.relatedSalesContractId}
+                                disabled={!!formData.relatedSalesContractId && formData.relatedSalesContractId !== 'none'}
                             >
                                 <SelectTrigger>
                                     <SelectValue placeholder={getLabel("contract.selectEndCustomer", "选择最终客户（可选）")} />
@@ -260,7 +311,7 @@ export default function NewProcurementContractPage() {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {formData.relatedSalesContractId && formData.endCustomerId && (
+                            {formData.relatedSalesContractId && formData.relatedSalesContractId !== 'none' && formData.endCustomerId && (
                                 <p className="text-xs text-slate-500">
                                     已自动继承关联销售合同的客户信息
                                 </p>

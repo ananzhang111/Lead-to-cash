@@ -63,7 +63,7 @@ export function AgingChart({ data }: AgingChartProps) {
                                 tickFormatter={(value) => `¥${value}`}
                             />
                             <Tooltip
-                                formatter={(value: number | undefined) => [`¥${(value || 0).toLocaleString()}`, '金额']}
+                                formatter={(value) => [`¥${Number(value ?? 0).toLocaleString()}`, '金额']}
                                 cursor={{ fill: 'transparent' }}
                             />
                             <Bar dataKey="amount" radius={[4, 4, 0, 0]}>

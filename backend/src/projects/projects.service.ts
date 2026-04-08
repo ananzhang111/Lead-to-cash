@@ -59,7 +59,7 @@ export class ProjectsService {
     }
 
     async findOne(id: string) {
-        return this.prisma.project.findUnique({
+        const project = await this.prisma.project.findUnique({
             where: { id },
             include: {
                 contract: {
@@ -79,9 +79,6 @@ export class ProjectsService {
                 risks: {
                     orderBy: { createdAt: 'desc' }
                 },
-                invoices: {
-                    orderBy: { createdAt: 'desc' }
-                },
                 fundTransactions: {
                     include: {
                         collections: true,
@@ -92,6 +89,25 @@ export class ProjectsService {
                 }
             }
         });
+
+        if (!project) {
+            return null;
+        }
+
+        const invoices = await this.prisma.invoice.findMany({
+            where: {
+                OR: [
+                    { projectId: id },
+                    { contractId: project.contractId },
+                ],
+            },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        return {
+            ...project,
+            invoices,
+        };
     }
 
     async update(id: string, data: any) {

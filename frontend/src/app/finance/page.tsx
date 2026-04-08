@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { DollarSign, FileText, TrendingUp, AlertCircle, Search, ChevronDown, ChevronRight, Building2 } from 'lucide-react';
+import { FileText, TrendingUp, AlertCircle, Search, ChevronDown, ChevronRight, Building2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import Link from 'next/link';
 import { AgingChart } from '@/components/finance/AgingChart';
@@ -219,7 +219,7 @@ export default function FinancePage() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">已收款金额</CardTitle>
-                        <DollarSign className="h-4 w-4 text-green-600" />
+                        <span className="text-sm font-semibold text-green-600">￥</span>
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-green-600">

@@ -52,6 +52,8 @@ export default function NewOpportunityPage() {
     // Customer selection state
     const [customers, setCustomers] = useState<any[]>([]);
     const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
+    const [customerSearch, setCustomerSearch] = useState("");
+    const [customerSelectOpen, setCustomerSelectOpen] = useState(false);
     const [isNewCustomer, setIsNewCustomer] = useState(false);
     const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
     const [vendorDialogOpen, setVendorDialogOpen] = useState(false);
@@ -59,6 +61,8 @@ export default function NewOpportunityPage() {
     // Vendor selection state
     const [vendors, setVendors] = useState<any[]>([]);
     const [selectedVendorIds, setSelectedVendorIds] = useState<string[]>([]);
+    const [vendorSearch, setVendorSearch] = useState("");
+    const [vendorSelectOpen, setVendorSelectOpen] = useState(false);
 
     // Users selection state
     const [users, setUsers] = useState<any[]>([]);
@@ -176,6 +180,13 @@ export default function NewOpportunityPage() {
     const customLevel3Options = customLevel3OptionsMap[level3GroupKey] ?? [];
     const level3Options = [...baseLevel3Options, ...customLevel3Options.filter((option) => !baseLevel3Options.includes(option))];
     const hasCustomLevel3 = !!selectedBusinessLevel3 && !level3Options.includes(selectedBusinessLevel3);
+    const filteredCustomers = customers.filter((customer) =>
+        customer.companyName?.toLowerCase().includes(customerSearch.toLowerCase().trim()),
+    );
+    const availableVendors = vendors.filter((vendor) => !selectedVendorIds.includes(vendor.id));
+    const filteredVendors = availableVendors.filter((vendor) =>
+        vendor.name?.toLowerCase().includes(vendorSearch.toLowerCase().trim()),
+    );
 
     const applyCustomLevel3 = () => {
         const value = customLevel3Input.trim();
@@ -477,9 +488,18 @@ export default function NewOpportunityPage() {
                                             <div>
                                                 <Label>{t("form.clientName")} *</Label>
                                                 <Select
+                                                    open={customerSelectOpen}
+                                                    onOpenChange={(open) => {
+                                                        setCustomerSelectOpen(open);
+                                                        if (!open) {
+                                                            setCustomerSearch("");
+                                                        }
+                                                    }}
                                                     value={selectedCustomerId}
                                                     onValueChange={(v) => {
                                                         setSelectedCustomerId(v);
+                                                        setCustomerSelectOpen(false);
+                                                        setCustomerSearch("");
                                                         const customer = customers.find(c => c.id === v);
                                                         if (customer) {
                                                             form.setValue("companyName", customer.companyName);
@@ -493,20 +513,34 @@ export default function NewOpportunityPage() {
                                                     }}
                                                 >
                                                     <SelectTrigger className="w-full">
-                                                    <SelectValue placeholder={t("form.selectCustomer")} />
-                                                </SelectTrigger>
-                                                    <SelectContent>
-                                                        {customers.map((customer) => (
-                                                            <SelectItem key={customer.id} value={customer.id}>
-                                                                <div className="flex items-center gap-2">
-                                                                    <Building2 className="h-4 w-4 text-slate-400" />
-                                                                    <span className="font-medium">{customer.companyName}</span>
-                                                                    {customer.industry && (
-                                                                        <span className="text-xs text-slate-500">({customer.industry})</span>
-                                                                    )}
-                                                                </div>
-                                                            </SelectItem>
-                                                        ))}
+                                                        <SelectValue placeholder={t("form.selectCustomer")} />
+                                                    </SelectTrigger>
+                                                    <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
+                                                        <div className="sticky top-0 z-10 bg-white p-2 border-b">
+                                                            <Input
+                                                                value={customerSearch}
+                                                                onChange={(e) => setCustomerSearch(e.target.value)}
+                                                                onKeyDown={(e) => e.stopPropagation()}
+                                                                placeholder="搜索已有客户"
+                                                                className="h-9"
+                                                                autoFocus
+                                                            />
+                                                        </div>
+                                                        {filteredCustomers.length > 0 ? (
+                                                            filteredCustomers.map((customer) => (
+                                                                <SelectItem key={customer.id} value={customer.id}>
+                                                                    <div className="flex items-center gap-2">
+                                                                        <Building2 className="h-4 w-4 text-slate-400" />
+                                                                        <span className="font-medium">{customer.companyName}</span>
+                                                                        {customer.industry && (
+                                                                            <span className="text-xs text-slate-500">({customer.industry})</span>
+                                                                        )}
+                                                                    </div>
+                                                                </SelectItem>
+                                                            ))
+                                                        ) : (
+                                                            <div className="px-3 py-2 text-sm text-slate-500">未找到匹配客户</div>
+                                                        )}
                                                     </SelectContent>
                                                 </Select>
                                             </div>
@@ -641,21 +675,44 @@ export default function NewOpportunityPage() {
                                             </div>
                                         )}
                                         <Select
+                                            open={vendorSelectOpen}
+                                            onOpenChange={(open) => {
+                                                setVendorSelectOpen(open);
+                                                if (!open) {
+                                                    setVendorSearch("");
+                                                }
+                                            }}
                                             onValueChange={(val) => {
                                                 if (!selectedVendorIds.includes(val)) {
                                                     setSelectedVendorIds([...selectedVendorIds, val]);
+                                                    setVendorSelectOpen(false);
+                                                    setVendorSearch("");
                                                 }
                                             }}
                                         >
                                             <SelectTrigger className="w-full">
                                                 <SelectValue placeholder={t("form.addVendor")} />
                                             </SelectTrigger>
-                                            <SelectContent>
-                                                {vendors.filter(v => !selectedVendorIds.includes(v.id)).map(v => (
-                                                    <SelectItem key={v.id} value={v.id}>
-                                                        {v.name} <span className="text-slate-400 text-xs ml-2">({v.type || '未分类'})</span>
-                                                    </SelectItem>
-                                                ))}
+                                            <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
+                                                <div className="sticky top-0 z-10 bg-white p-2 border-b">
+                                                    <Input
+                                                        value={vendorSearch}
+                                                        onChange={(e) => setVendorSearch(e.target.value)}
+                                                        onKeyDown={(e) => e.stopPropagation()}
+                                                        placeholder="搜索已有厂商"
+                                                        className="h-9"
+                                                        autoFocus
+                                                    />
+                                                </div>
+                                                {filteredVendors.length > 0 ? (
+                                                    filteredVendors.map(v => (
+                                                        <SelectItem key={v.id} value={v.id}>
+                                                            {v.name} <span className="text-slate-400 text-xs ml-2">({v.type || '未分类'})</span>
+                                                        </SelectItem>
+                                                    ))
+                                                ) : (
+                                                    <div className="px-3 py-2 text-sm text-slate-500">未找到匹配厂商</div>
+                                                )}
                                             </SelectContent>
                                         </Select>
                                     </div>
