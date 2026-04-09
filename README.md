@@ -9,6 +9,7 @@ The documentation is available in multiple languages:
 ### [🇨🇳 中文文档 (Chinese Docs)](./docs/zh/user_manual.md)
 - **[用户手册 (User Manual)](./docs/zh/user_manual.md)**: 详细的功能操作指南。
 - **[系统设计 (System Design)](./docs/zh/system_design.md)**: 架构、技术栈与目录结构。
+- **[技术文档 (Technical Documentation)](./docs/zh/technical_documentation.md)**: 基于当前仓库代码生成的详细技术说明。
 - **[数据库设计 (DB Design)](./docs/zh/database_design.md)**: ER图与数据字典。
 - **[API 参考 (API Reference)](./docs/zh/api_reference.md)**: 接口文档。
 - **[数据流图 (Data Flow)](./docs/data_flow.md)**: (通用图表，参考旧版或英文版)
