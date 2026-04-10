@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Filter, ArrowLeft, ArrowUpDown, Trash2 } from "lucide-react";
+import { Plus, Search, ArrowLeft, ArrowUpDown, Trash2 } from "lucide-react";
 import { OpportunityAnalytics } from "@/components/opportunities/OpportunityAnalytics";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
@@ -139,10 +139,6 @@ export default function OpportunitiesPage() {
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
                         <Input placeholder={t("opportunities.searchPlaceholder")} className="pl-9" />
                     </div>
-                    <Button variant="outline" className="gap-2">
-                        <Filter className="h-4 w-4" />
-                        {t("common.filter")}
-                    </Button>
                 </div>
 
                 {/* Data Table */}

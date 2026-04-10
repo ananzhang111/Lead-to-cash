@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Link from 'next/link';
-import { ArrowUpDown, Plus, Search, Check, Briefcase, ShoppingCart, ChevronRight, ChevronDown, Monitor, List, FolderTree, FileText, ArrowRight, Loader2, Trash2, Filter, Network } from 'lucide-react';
+import { ArrowUpDown, Plus, Search, Check, Briefcase, ShoppingCart, ChevronRight, ChevronDown, Monitor, List, FolderTree, FileText, ArrowRight, Loader2, Trash2, Network } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useI18n } from "@/lib/i18n/I18nContext";
 import { toast } from 'sonner';
@@ -269,16 +269,12 @@ export default function ContractsPage() {
                 <div className="relative flex-1 max-w-sm">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
                     <Input
-                        placeholder={getLabel("opportunities.searchPlaceholder", "搜索商机...")}
+                        placeholder={getLabel("contract.searchPlaceholder", "搜索合同...")}
                         className="pl-9"
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
                     />
                 </div>
-                <Button variant="outline" className="gap-2">
-                    <Filter className="h-4 w-4" />
-                    {t("common.filter")}
-                </Button>
             </div>
 
             <Card className="shadow-sm border-slate-200">
