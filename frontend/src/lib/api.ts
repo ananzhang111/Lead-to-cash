@@ -1,5 +1,5 @@
-// Use environment variable for API URL, fallback to relative path for production
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' ? window.location.origin.replace('3002', '3003') : 'http://localhost:3003');
+// Use environment variable for API URL, fallback to localhost:3001 for local development
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || (typeof window !== 'undefined' ? 'http://localhost:3001' : 'http://localhost:3001');
 
 // Log API base URL for debugging
 if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
