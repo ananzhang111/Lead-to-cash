@@ -101,10 +101,10 @@ export default function ContractsPage() {
         try {
             await api.delete(`/contracts/${id}`);
             fetchContracts(); // Refresh list
-            toast.success("Contract deleted successfully.");
+            toast.success("合同删除成功。");
         } catch (error) {
             console.error("Failed to delete contract", error);
-            toast.error("Failed to delete contract.");
+            toast.error("删除合同失败。");
         }
     };
 

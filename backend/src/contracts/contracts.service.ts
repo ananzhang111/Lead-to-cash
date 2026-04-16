@@ -13,25 +13,49 @@ export class ContractsService {
         return `${contractType === 'PROCUREMENT' ? 'PCR' : 'CTR'}-${year}-`;
     }
 
-    private async generateNextContractNumber(contractType: 'SALES' | 'PROCUREMENT', year = new Date().getFullYear()) {
-        const prefix = this.getContractPrefix(contractType, year);
-        const latestContract = await this.prisma.contract.findFirst({
-            where: {
-                contractType,
-                contractNumber: { startsWith: prefix },
-            },
-            orderBy: { contractNumber: 'desc' },
-        });
+    private async generateNextContractNumber(contractType: 'SALES' | 'PROCUREMENT', year = new Date().getFullYear(), maxRetries = 5) {
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+            const prefix = this.getContractPrefix(contractType, year);
+            const latestContract = await this.prisma.contract.findFirst({
+                where: {
+                    contractType,
+                    contractNumber: { startsWith: prefix },
+                },
+                orderBy: { contractNumber: 'desc' },
+            });
 
-        let nextNum = 1;
-        if (latestContract?.contractNumber) {
-            const lastNum = parseInt(latestContract.contractNumber.split('-')[2], 10);
-            if (!Number.isNaN(lastNum)) {
-                nextNum = lastNum + 1;
+            let nextNum = 1;
+            if (latestContract?.contractNumber) {
+                const lastNum = parseInt(latestContract.contractNumber.split('-')[2], 10);
+                if (!Number.isNaN(lastNum)) {
+                    nextNum = lastNum + 1;
+                }
+            }
+
+            // Add attempt offset to avoid conflicts in concurrent scenarios
+            const finalNum = nextNum + attempt;
+            const contractNumber = `${prefix}${finalNum.toString().padStart(4, '0')}`;
+
+            // Check if this number already exists
+            const existing = await this.prisma.contract.findUnique({
+                where: { contractNumber },
+            });
+
+            if (!existing) {
+                return contractNumber;
+            }
+
+            // If exists and we have more retries, continue
+            if (attempt < maxRetries - 1) {
+                console.log(`[ContractsService] Contract number ${contractNumber} already exists, retrying...`);
+                continue;
             }
         }
 
-        return `${prefix}${nextNum.toString().padStart(4, '0')}`;
+        // If all retries failed, generate a unique number with timestamp
+        const prefix = this.getContractPrefix(contractType, year);
+        const timestamp = Date.now().toString().slice(-4);
+        return `${prefix}9${timestamp}`;
     }
 
     async create(createContractDto: CreateContractDto, userId: string) {
