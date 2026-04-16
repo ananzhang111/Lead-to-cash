@@ -26,6 +26,7 @@ The documentation is available in multiple languages:
 ### Prerequisites
 - Node.js (v18+)
 - npm / yarn
+- Docker Desktop (optional, recommended for LAN deployment)
 
 ### Backend Setup
 ```bash
@@ -42,6 +43,30 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## 🌐 LAN Deployment
+
+### Docker one-click startup
+```bash
+chmod +x setup.sh scripts/generate_lan_env.sh
+./setup.sh
+```
+
+The script will:
+- detect the current LAN IP automatically
+- generate `./.env` and `frontend/.env.local`
+- start frontend on `3002` and backend on `3001`
+
+### Native startup
+```bash
+./scripts/generate_lan_env.sh
+cd backend && npm install && npx prisma generate && npx prisma db push && HOST=0.0.0.0 PORT=3001 npm run start:dev
+cd frontend && npm install && npm run dev
+```
+
+After startup, access from devices in the same LAN:
+- Frontend: `http://<your-lan-ip>:3002`
+- Backend: `http://<your-lan-ip>:3001`
 
 ## Tech Stack
 - **Frontend**: Next.js 14, TypeScript, Tailwind CSS, Shadcn UI.

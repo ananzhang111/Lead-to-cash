@@ -4,11 +4,12 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "3003:3001"
+      - "${BACKEND_PORT:-3001}:3001"
     volumes:
       - backend_data:/app/prisma
     environment:
       - PORT=3001
+      - HOST=0.0.0.0
       - DATABASE_URL=file:./dev.db
       - OPENAI_BASE_URL=http://host.docker.internal:1234/v1
       - OPENAI_API_KEY=lm-studio
@@ -22,12 +23,12 @@ services:
       dockerfile: Dockerfile
       args:
         BACKEND_URL: http://backend:3001
-        NEXT_PUBLIC_API_URL: http://${LAN_IP}:3003
+        NEXT_PUBLIC_API_URL: http://${LAN_IP:-localhost}:${BACKEND_PORT:-3001}
     ports:
-      - "3002:3002"
+      - "${FRONTEND_PORT:-3002}:3002"
     environment:
       - BACKEND_URL=http://backend:3001
-      - NEXT_PUBLIC_API_URL=http://${LAN_IP}:3003
+      - NEXT_PUBLIC_API_URL=http://${LAN_IP:-localhost}:${BACKEND_PORT:-3001}
     volumes:
       - ./frontend/src:/app/src
       - ./frontend/public:/app/public
